@@ -1,5 +1,5 @@
 diff --git a/ZalithLauncher/build.gradle.kts b/ZalithLauncher/build.gradle.kts
-index c54fc7e2..73a781c5 100644
+index c54fc7e..73a781c 100644
 --- a/ZalithLauncher/build.gradle.kts
 +++ b/ZalithLauncher/build.gradle.kts
 @@ -130,7 +130,7 @@ android {
@@ -12,7 +12,7 @@ index c54fc7e2..73a781c5 100644
          targetSdk = 34
          versionCode = launcherVersionCode
 diff --git a/ZalithLauncher/gradle.properties b/ZalithLauncher/gradle.properties
-index 03f7f26d..927006d6 100644
+index 03f7f26..0a11658 100644
 --- a/ZalithLauncher/gradle.properties
 +++ b/ZalithLauncher/gradle.properties
 @@ -1,8 +1,8 @@
@@ -36,8 +36,30 @@ index 03f7f26d..927006d6 100644
 \ No newline at end of file
 +launcher_version_name=1.0-kunefe
 \ No newline at end of file
+diff --git a/ZalithLauncher/src/main/AndroidManifest.xml b/ZalithLauncher/src/main/AndroidManifest.xml
+index 8b715c9..4f7430e 100644
+--- a/ZalithLauncher/src/main/AndroidManifest.xml
++++ b/ZalithLauncher/src/main/AndroidManifest.xml
+@@ -51,7 +51,7 @@
+             android:exported="true"
+             android:windowSoftInputMode="adjustResize"
+             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
+-            android:screenOrientation="sensorLandscape">
++            android:screenOrientation="portrait">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+ 
+@@ -111,7 +111,7 @@
+             android:name=".ui.activities.MainActivity"
+             android:launchMode="singleTop"
+             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
+-            android:screenOrientation="sensorLandscape" />
++            android:screenOrientation="portrait" />
+         <activity
+             android:name=".ui.activities.ControlEditorActivity"
+             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/Contexts.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/Contexts.kt
-index ef1d3d26..af73ec29 100644
+index ef1d3d2..af73ec2 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/Contexts.kt
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/Contexts.kt
 @@ -98,7 +98,7 @@ fun Context.copyLocalFile(
@@ -50,7 +72,7 @@ index ef1d3d26..af73ec29 100644
      }
  
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/version/installed/Version.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/version/installed/Version.kt
-index c7ae9ba0..913be210 100644
+index c7ae9ba..913be21 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/version/installed/Version.kt
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/version/installed/Version.kt
 @@ -231,7 +231,8 @@ class Version(
@@ -64,7 +86,7 @@ index c7ae9ba0..913be210 100644
      fun getRamAllocation(context: Context = GlobalContext): Int = versionConfig.ramAllocation.takeIf { it >= 256 }?.let {
          min(it, getMaxMemoryForSettings(context))
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt
-index 3a966762..0f8a3368 100644
+index 3a96676..0f8a336 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt
 @@ -207,6 +207,32 @@ class MainActivity : BaseAppCompatActivity() {
@@ -109,8 +131,126 @@ index 3a966762..0f8a3368 100644
          setContent {
              ZalithLauncherTheme(
                  backgroundViewModel = backgroundViewModel,
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
+index 256c812..d550a41 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
+@@ -154,109 +154,14 @@ fun LauncherScreen(
+             if (!isVisible) dragState.onDragCancel()
+         }
+ 
+-        ScreenTypeLayout(
+-            modifier = Modifier
+-                .fillMaxSize()
+-                .onGloballyPositioned { coordinates ->
+-                    dragState.parentOrigin = coordinates.positionInRoot()
+-                }
+-        ) { screenType ->
+-            val parentWidthPx = constraints.maxWidth.toFloat()
+-            dragState.parentWidthPx = parentWidthPx
+-            dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
+-            dragState.menuSpanPx = parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
+-
+-            //拖拽期间以预览侧为准
+-            val effectiveSide = dragState.previewSide ?: dockedSide
+-
+-            //卡片尺寸与停泊槽内容区保持一致
+-            val cardWidth = maxWidth * (ActionMenuWeight / (ActionMenuWeight + ContentWeight)) - ActionMenuOuterPadding
+-            val cardHeight = maxHeight - ActionMenuOuterPadding * 2
+-
+-            val toAccountManageScreen: () -> Unit = {
++        com.movtery.zalithlauncher.ui.screens.content.home.KunefeHome(
++            onQuickPlayServer = onQuickPlayServer,
++            toAccountManage = {
+                 backStackViewModel.mainScreen.navigateTo(
+                     screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
+                 )
+             }
+-            val toVersionManageScreen: () -> Unit = {
+-                backStackViewModel.mainScreen.removeAndNavigateTo(
+-                    remove = NestedNavKey.VersionSettings::class,
+-                    screenKey = NormalNavKey.VersionsManager
+-                )
+-            }
+-            val toVersionSettingsScreen: () -> Unit = {
+-                VersionsManager.currentVersion.value?.let { version ->
+-                    navigateToVersions(version)
+-                }
+-            }
+-
+-            // 内容区域
+-            Row(modifier = Modifier.fillMaxSize()) {
+-                // ActionMenu 对接到了 Start，留出空位
+-                if (dockedSide == ActionMenuSide.START) {
+-                    Spacer(modifier = Modifier.weight(ActionMenuWeight))
+-                }
+-
+-                CompositionLocalProvider(
+-                    LocalUriHandler provides object : UriHandler {
+-                        override fun openUri(uri: String) {
+-                            onOpenLink(uri)
+-                        }
+-                    }
+-                ) {
+-                ContentMenu(
+-                    modifier = Modifier
+-                        .guideNode(
+-                            key = GuideKeys.Main.Step.CardTip,
+-                            holeRadius = 0.dp
+-                        )
+-                        .weight(ContentWeight)
+-                        .offset { IntOffset(x = dragState.previewShift.value.roundToInt(), y = 0) },
+-                    isVisible = isVisible,
+-                    onLaunchGame = { version ->
+-                        onLaunchGame(version)
+-                    },
+-                    onQuickPlayServer = onQuickPlayServer,
+-                    onOpenVersionSettings = navigateToVersions
+-                )
+-                }
+-
+-                // ActionMenu 对接到了 End，留出空位
+-                if (dockedSide == ActionMenuSide.END) {
+-                    Spacer(modifier = Modifier.weight(ActionMenuWeight))
+-                }
+-            }
+-
+-            val isActionMenuTaller = screenType == ScreenType.Tablet
+-            CompositionLocalProvider(LocalActionMenuDrag provides dragState) {
+-                Box(
+-                    modifier = Modifier
+-                        .offset {
+-                            val translation = if (dragState.floating) {
+-                                dragState.cardPosition
+-                            } else {
+-                                dragState.landingOf(effectiveSide) + dragState.settleOffset.value
+-                            }
+-                            val x = if (isRtl) parentWidthPx - cardWidth.toPx() - translation.x else translation.x
+-                            IntOffset(x.roundToInt(), translation.y.roundToInt())
+-                        }
+-                        .size(cardWidth, cardHeight)
+-                ) {
+-                    ActionMenu(
+-                        modifier = Modifier.fillMaxSize(),
+-                        isVisible = isVisible,
+-                        isTaller = isActionMenuTaller,
+-                        dockedSide = dockedSide,
+-                        onLaunchGame = onLaunchGame,
+-                        swapDirection = if (dockedSide == ActionMenuSide.END) AnimatedDirection.Right else AnimatedDirection.Left,
+-                        pickUpScale = { dragState.scale },
+-                        toAccountManageScreen = toAccountManageScreen,
+-                        toVersionManageScreen = toVersionManageScreen,
+-                        toVersionSettingsScreen = toVersionSettingsScreen
+-                    )
+-                }
+-            }
+-        }
++        )
+     }
+ }
+ 
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/HomeCards.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/HomeCards.kt
-index 0a375a0d..de2d9e76 100644
+index 0a375a0..de2d9e7 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/HomeCards.kt
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/HomeCards.kt
 @@ -97,11 +97,39 @@ object HomeCards {
@@ -153,6 +293,359 @@ index 0a375a0d..de2d9e76 100644
      /**
       * debug版本关不掉的警告，防止有人把测试版当正式版用 XD
       */
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/KunefeHome.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/KunefeHome.kt
+new file mode 100644
+index 0000000..4a08c02
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/home/KunefeHome.kt
+@@ -0,0 +1,256 @@
++package com.movtery.zalithlauncher.ui.screens.content.home
++
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.res.imageResource
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.movtery.zalithlauncher.R
++import com.movtery.zalithlauncher.game.account.AccountsManager
++import com.movtery.zalithlauncher.game.version.installed.Version
++import com.movtery.zalithlauncher.game.version.installed.VersionsManager
++import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import java.net.InetSocketAddress
++import java.net.Socket
++
++private val Navy = Color(0xFF0B1220)
++private val NavyGreen = Color(0xFF12281C)
++private val CardBg = Color(0xFF111A2A)
++private val CardBorder = Color(0xFF26324A)
++private val Muted = Color(0xFF9AA7BD)
++private val PlayGreen = Color(0xFF58BE3E)
++private val Accent = Color(0xFFF5922A)
++
++const val KUNEFE_SERVER = "87.232.127.49:25565"
++
++/** KünefeCraft ana ekranı (dikey telefon düzeni). */
++@Composable
++fun KunefeHome(
++    onQuickPlayServer: (Version?, String) -> Unit,
++    toAccountManage: () -> Unit,
++    modifier: Modifier = Modifier
++) {
++    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
++    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
++
++    var online by remember { mutableStateOf<Boolean?>(null) }
++    LaunchedEffect(Unit) {
++        while (true) {
++            online = withContext(Dispatchers.IO) {
++                try {
++                    val (h, p) = KUNEFE_SERVER.split(":")
++                    Socket().use { it.connect(InetSocketAddress(h, p.toInt()), 3000) }
++                    true
++                } catch (_: Throwable) {
++                    false
++                }
++            }
++            kotlinx.coroutines.delay(30_000)
++        }
++    }
++
++    Column(
++        modifier = modifier
++            .fillMaxSize()
++            .background(Brush.verticalGradient(listOf(Navy, Navy, NavyGreen)))
++            .verticalScroll(rememberScrollState())
++    ) {
++        // üst çubuk: logo + ad + hesap
++        Row(
++            modifier = Modifier
++                .fillMaxWidth()
++                .padding(horizontal = 16.dp, vertical = 12.dp),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            Image(
++                bitmap = ImageBitmap.imageResource(R.drawable.ic_launcher_foreground),
++                contentDescription = null,
++                modifier = Modifier
++                    .size(44.dp)
++                    .clip(CircleShape)
++            )
++            Spacer(Modifier.width(12.dp))
++            Text(
++                text = "KünefeLauncher",
++                color = Color.White,
++                fontSize = 20.sp,
++                fontWeight = FontWeight.Bold,
++                modifier = Modifier.weight(1f)
++            )
++            Surface(
++                shape = RoundedCornerShape(50),
++                color = CardBg,
++                border = BorderStroke(1.dp, CardBorder),
++                modifier = Modifier.clickable { toAccountManage() }
++            ) {
++                Row(
++                    modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
++                    verticalAlignment = Alignment.CenterVertically
++                ) {
++                    account?.let { PlayerFace(account = it, avatarSize = 32.dp) }
++                    Spacer(Modifier.width(8.dp))
++                    Text(
++                        text = account?.username ?: "Hesap ekle",
++                        color = Color.White,
++                        fontWeight = FontWeight.SemiBold,
++                        fontSize = 15.sp
++                    )
++                }
++            }
++        }
++
++        // sunucu kartı
++        Surface(
++            modifier = Modifier
++                .fillMaxWidth()
++                .padding(horizontal = 16.dp),
++            shape = RoundedCornerShape(24.dp),
++            color = CardBg,
++            border = BorderStroke(1.dp, CardBorder)
++        ) {
++            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
++                Row(verticalAlignment = Alignment.CenterVertically) {
++                    Image(
++                        bitmap = ImageBitmap.imageResource(R.drawable.ic_launcher_foreground),
++                        contentDescription = null,
++                        modifier = Modifier
++                            .size(72.dp)
++                            .clip(CircleShape)
++                            .background(Color(0xFF1B2640))
++                    )
++                    Spacer(Modifier.width(16.dp))
++                    Column {
++                        Text("KünefeCraft", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
++                        Text(KUNEFE_SERVER, color = Color(0xFF4FA3E6), fontSize = 15.sp, fontFamily = FontFamily.Monospace)
++                    }
++                }
++                Row(
++                    modifier = Modifier
++                        .clip(RoundedCornerShape(50))
++                        .background(Color(0xFF16223A))
++                        .padding(horizontal = 14.dp, vertical = 8.dp),
++                    verticalAlignment = Alignment.CenterVertically
++                ) {
++                    Box(
++                        Modifier
++                            .size(10.dp)
++                            .clip(CircleShape)
++                            .background(
++                                when (online) {
++                                    true -> PlayGreen
++                                    false -> Color(0xFFE05555)
++                                    null -> Muted
++                                }
++                            )
++                    )
++                    Spacer(Modifier.width(8.dp))
++                    Text(
++                        text = when (online) {
++                            true -> "Çevrimiçi"
++                            false -> "Çevrimdışı"
++                            null -> "Kontrol ediliyor..."
++                        },
++                        color = Color.White,
++                        fontSize = 15.sp,
++                        fontWeight = FontWeight.SemiBold
++                    )
++                }
++                FlowRow(
++                    horizontalArrangement = Arrangement.spacedBy(8.dp),
++                    verticalArrangement = Arrangement.spacedBy(8.dp)
++                ) {
++                    Chip("Minecraft 1.21.4")
++                    Chip("Fabric")
++                    Chip("Sesli sohbet", good = true)
++                    Chip("Dokunmatik kontrol")
++                }
++            }
++        }
++
++        Spacer(Modifier.height(16.dp))
++
++        // OYNA kartı
++        Surface(
++            modifier = Modifier
++                .fillMaxWidth()
++                .padding(horizontal = 16.dp),
++            shape = RoundedCornerShape(24.dp),
++            color = CardBg,
++            border = BorderStroke(1.dp, CardBorder)
++        ) {
++            Column(
++                modifier = Modifier.padding(16.dp),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(12.dp)
++            ) {
++                Surface(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .height(64.dp)
++                        .clickable { onQuickPlayServer(version, KUNEFE_SERVER) },
++                    shape = RoundedCornerShape(22.dp),
++                    color = PlayGreen
++                ) {
++                    Box(contentAlignment = Alignment.Center) {
++                        Text("OYNA", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
++                    }
++                }
++                Text("Oyun açılınca doğrudan sunucuya bağlanırsın.", color = Muted, fontSize = 14.sp)
++            }
++        }
++        Spacer(Modifier.height(24.dp))
++    }
++}
++
++@Composable
++private fun Chip(text: String, good: Boolean = false) {
++    Surface(
++        shape = RoundedCornerShape(14.dp),
++        color = if (good) Color(0xFF16301F) else Color(0xFF16223A),
++        border = BorderStroke(1.dp, if (good) Color(0xFF2E6A3B) else CardBorder)
++    ) {
++        Text(
++            text = text,
++            color = if (good) Color(0xFF8BE07A) else Color(0xFFB4C0D6),
++            fontSize = 15.sp,
++            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
++        )
++    }
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
+index b30ffee..4dba695 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
+@@ -28,6 +28,9 @@ import androidx.compose.animation.slideInVertically
+ import androidx.compose.animation.slideOutHorizontally
+ import androidx.compose.animation.slideOutVertically
+ import androidx.compose.foundation.clickable
++import androidx.compose.ui.unit.sp
++import androidx.compose.foundation.layout.navigationBarsPadding
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -174,7 +177,7 @@ fun MainScreen(
+             modifier = Modifier
+                 .fillMaxSize()
+         ) {
+-            TopBar(
++            if (!inLauncherScreen) TopBar(
+                 modifier = Modifier
+                     .fillMaxWidth()
+                     .height(40.dp),
+@@ -242,6 +245,67 @@ fun MainScreen(
+                     changeTasksExpandedState()
+                 }
+             }
++
++            KunefeBottomBar(
++                inLauncherScreen = inLauncherScreen,
++                currentKey = mainScreenKey,
++                onPlay = toMainScreen,
++                onMods = { screenBackStackModel.navigateToDownload() },
++                onSkin = {
++                    screenBackStackModel.mainScreen.navigateTo(
++                        screenKey = NormalNavKey.AccountManager(
++                            com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu.NONE
++                        )
++                    )
++                },
++                onSettings = {
++                    screenBackStackModel.mainScreen.removeAndNavigateTo(
++                        removes = screenBackStackModel.clearBeforeNavKeys,
++                        screenKey = screenBackStackModel.settingsScreen
++                    )
++                }
++            )
++        }
++    }
++}
++
++@Composable
++private fun KunefeBottomBar(
++    inLauncherScreen: Boolean,
++    currentKey: Any?,
++    onPlay: () -> Unit,
++    onMods: () -> Unit,
++    onSkin: () -> Unit,
++    onSettings: () -> Unit
++) {
++    val items = listOf(
++        Triple("Oyna", inLauncherScreen, onPlay),
++        Triple("Modlar", currentKey is NormalNavKey.DownloadGame, onMods),
++        Triple("Skin", currentKey is NormalNavKey.AccountManager, onSkin),
++        Triple("Ayarlar", currentKey is NormalNavKey.Settings, onSettings)
++    )
++    Row(
++        modifier = Modifier
++            .fillMaxWidth()
++            .background(androidx.compose.ui.graphics.Color(0xFF0E1626))
++            .padding(vertical = 6.dp)
++            .navigationBarsPadding()
++    ) {
++        items.forEach { (label, selected, click) ->
++            Box(
++                modifier = Modifier
++                    .weight(1f)
++                    .clickable { click() }
++                    .padding(vertical = 12.dp),
++                contentAlignment = Alignment.Center
++            ) {
++                Text(
++                    text = label,
++                    fontSize = 14.sp,
++                    fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
++                    color = if (selected) androidx.compose.ui.graphics.Color(0xFF58BE3E) else androidx.compose.ui.graphics.Color(0xFF9AA7BD)
++                )
++            }
+         }
+     }
+ }
 diff --git a/ZalithLauncher/src/main/res/drawable-nodpi/ic_launcher_foreground.png b/ZalithLauncher/src/main/res/drawable-nodpi/ic_launcher_foreground.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..22fbda879b7d65e742da16190bb609f1e6e7938a
@@ -3201,7 +3694,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-index 1413a314..7353dbd1 100644
+index 1413a31..7353dbd 100644
 --- a/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 +++ b/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 @@ -2,5 +2,4 @@
@@ -3212,7 +3705,7 @@ index 1413a314..7353dbd1 100644
  </adaptive-icon>
 \ No newline at end of file
 diff --git a/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml b/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-index 1413a314..7353dbd1 100644
+index 1413a31..7353dbd 100644
 --- a/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 +++ b/ZalithLauncher/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 @@ -2,5 +2,4 @@
@@ -5390,7 +5883,7 @@ zH#5`4$jt2NeSGvSTwMGxv79xKCj%6UNeyswbF;R#HpIx<+S<*{Er64Yjm^MGhLJ5+
 O#;9yjVe64{O$Y$ua)(&}
 
 diff --git a/ZalithLauncher/src/main/res/values/ic_launcher_background.xml b/ZalithLauncher/src/main/res/values/ic_launcher_background.xml
-index 36612b99..e69de29b 100644
+index 36612b9..e69de29 100644
 --- a/ZalithLauncher/src/main/res/values/ic_launcher_background.xml
 +++ b/ZalithLauncher/src/main/res/values/ic_launcher_background.xml
 @@ -1,4 +0,0 @@
