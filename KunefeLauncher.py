@@ -128,8 +128,8 @@ MC_DIR = os.path.join(BASE_DIR, "minecraft")
 CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
-UA = "KunefeLauncher/2.2 (python launcher)"
-APP_VERSION = "2.2"
+UA = "KunefeLauncher/2.3 (python launcher)"
+APP_VERSION = "2.3"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
@@ -3182,6 +3182,9 @@ class App(tk.Tk):
             if not launch_id:
                 raise RuntimeError("Fabric kuruldu ama sürüm bulunamadı.")
 
+            if self.cfg.get("last_ver") != APP_VERSION:
+                self.cfg["last_ver"] = APP_VERSION
+                self.cfg["mods_checked"] = 0
             if not self.cfg.get("emo_removed22"):
                 self.cfg["emo_removed22"] = True
                 self.cfg["mods_checked"] = 0
