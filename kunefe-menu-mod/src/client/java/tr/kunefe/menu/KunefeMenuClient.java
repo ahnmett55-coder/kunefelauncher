@@ -34,15 +34,15 @@ public class KunefeMenuClient implements ClientModInitializer {
     private static String pendingIp;
     private static boolean pendingForce;
     private static int scanCd;
+    private static int titleTicks;
     private static KeyBinding menuKey;
     private static KeyBinding emoteKey;
 
     private static boolean isLobby(String addr) {
         if (addr == null) return false;
-        String a = addr.trim();
-        String lob = KunefeApi.LOGIN_SERVER;
-        if (a.equals(lob)) return true;
-        return false;
+        String h = IpLock.hostOf(addr.trim());
+        String ours = IpLock.hostOf(KunefeApi.SERVER_IP);
+        return h != null && h.equals(ours);
     }
 
     private static void scanFiles(MinecraftClient mc) {
@@ -153,8 +153,10 @@ public class KunefeMenuClient implements ClientModInitializer {
             } catch (Throwable ignored) {}
             try {
                 if (--scanCd <= 0) { scanCd = 20; scanFiles(mc); }
+                // yükleme ekranı bitip ana menü ~5 sn sabit kalmadan bağlanma (siyah ekranı önler)
+                if (mc.getOverlay() == null && mc.world == null && mc.currentScreen != null) titleTicks++; else if (mc.world == null) titleTicks = 0;
                 if (pendingIp != null && mc.getOverlay() == null
-                        && (pendingForce || (mc.world == null && mc.currentScreen != null))) {
+                        && (pendingForce ? mc.world != null || titleTicks > 100 : (mc.world == null && titleTicks > 100))) {
                     String ip = pendingIp;
                     pendingIp = null;
                     pendingForce = false;
@@ -211,8 +213,10 @@ public class KunefeMenuClient implements ClientModInitializer {
                 if (screen instanceof TitleScreen) {
                     Screens.getButtons(screen).add(new KUi.KButton(w / 2 - 100, 40, 200, 20, Text.literal("KünefeCraft'a Katıl"),
                             b -> KunefeJoin.connect(client, KunefeApi.SERVER_IP)).primary());
-                    ScreenEvents.afterRender(screen).register((s, ctx, mx, my, d) ->
-                            ctx.drawCenteredTextWithShadow(client.textRenderer, Text.literal("KÜNEFECRAFT"), w / 2, 26, ORANGE));
+                    ScreenEvents.afterRender(screen).register((s, ctx, mx, my, d) -> {
+                        ctx.drawCenteredTextWithShadow(client.textRenderer, Text.literal("KÜNEFECRAFT"), w / 2, 26, ORANGE);
+                        ctx.drawCenteredTextWithShadow(client.textRenderer, Text.literal("Künefe Menü v2.2 • Emoteler (Y) • Menü (Sağ Shift)"), w / 2, h - 12, 0xFFFFD27F);
+                    });
                 } else if (screen instanceof GameMenuScreen && client.player != null) {
                     client.execute(() -> {
                         if (client.currentScreen instanceof GameMenuScreen) client.setScreen(new KunefePauseScreen());
