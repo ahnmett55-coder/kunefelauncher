@@ -1,6 +1,7 @@
 name: Windows Setup
 on:
-  workflow_dispatch:
+  push:
+    branches: [win-build]
 permissions:
   contents: write
 jobs:
