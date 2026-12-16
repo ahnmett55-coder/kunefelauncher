@@ -128,8 +128,8 @@ MC_DIR = os.path.join(BASE_DIR, "minecraft")
 CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
-UA = "KunefeLauncher/2.0 (python launcher)"
-APP_VERSION = "2.0"
+UA = "KunefeLauncher/2.1 (python launcher)"
+APP_VERSION = "2.1"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
@@ -144,8 +144,8 @@ SITE_URL = "https://kunefecraft.com.tr"
 GAME_PACK_URLS = ["https://github.com/ahnmett55-coder/kunefelauncher/releases/download/game-1.21.4/game.zip"]
 EXTRA_MODS = []   # ek özel modlar (ad, indirme adresi)
 # Uygulamayla gelen hazır doku paketleri (otomatik kurulur ve etkinleştirilir) ve hazır modlar
-READY_PACKS = ["dark_gold_gui.zip", "orange_pvp.zip"]                                   # assets/packs
-LOCAL_MODS = ["showthelyrics-2.1.4-1.21.4.jar", "kunefe-menu.jar", "MoreCosmetics-Fabric-1.21.4.jar"]      # assets/extra_mods
+READY_PACKS = []; OLD_PACKS = ["dark_gold_gui.zip", "orange_pvp.zip"]                                   # assets/packs
+LOCAL_MODS = ["showthelyrics-2.1.4-1.21.4.jar", "kunefe-menu.jar"]      # assets/extra_mods
 # TAB logosu: Cloudflare Worker adresi (bkz. CLOUDFLARE_KURULUM_TR.txt)
 PRESENCE_URL = "https://kunefe-online.mahmut-ulu-27.workers.dev"
 SKIN_API = SITE_URL + "/skin.php"              # skin yükleme (site/skin.php dosyasını sitene koy)
@@ -163,8 +163,15 @@ ANNOUNCEMENTS = [
     {"title": "KünefeLauncher v2 çıktı! 🎉", "text": "Künefe Menü modu (nişangah, modül listesi, skin mağazası, el konumu), yükleme ekranında ipucları ve TAB'da launcher logosu artık hazır. Hepsi OYNA'ya basınca otomatik kurulur."},
     {"title": "Kozmetikler Geldi! 🎩", "text": "MoreCosmetics artık otomatik kuruluyor: şapka, pelerin ve daha fazlası. ESC menüsündeki Özelleştir butonundan KP ile yeni kozmetikler alabilirsin."},
     {"title": "Arkadaşlar ve Mesajlaşma 💬", "text": "Launcher'dan arkadaş ekleyip bulut üzerinden mesajlaşabilirsin. Ana ekrandaki Arkadaşlar butonuna bas."},
+    {"title": "Künefe Menü v2.1 🍮", "text": "Yeni ESC menüsü, kartlı modül listesi, kendi kozmetiklerimiz, FPS modu ve arkadaşına tek tıkla katıl. Nişangah ve el konumu otomatik aktif."},
     {"title": "Eğlence Başlasın!", "text": "Arkadaşlarınla sunucuya katıl, etkinlikleri ve yeni güncellemeleri buradan takip et."},
 ]
+UPDATE_URL = "https://raw.githubusercontent.com/ahnmett55-coder/kunefelauncher/win-build/version.json"
+# Oyun modları: adres -> görünen ad (arkadaşın hangi modda olduğunu göstermek için). Kendi IP:port'larınla doldur.
+GAME_MODES = {
+    "87.232.127.49:25565": "Ana Sunucu",
+    "87.232.127.49:25567": "Lobi",
+}
 SKIN_URL = "https://minotar.net/helm/{name}/64.png"
 IP_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?::(\d{1,5}))?$")
 
@@ -1246,6 +1253,7 @@ class App(tk.Tk):
             self.logo_h = ImageTk.PhotoImage(self.logo_pil.resize((76, 76), Image.LANCZOS))
             self.logo_h_id = cv.create_image(60, 30, anchor="nw", image=self.logo_h)
         cv.create_text(150, 56, anchor="w", text="KÜNEFECRAFT", fill=FG, font=(FONT, 22, "bold"))
+        cv.create_text(330, 60, anchor="w", text="v" + APP_VERSION, fill=ACCENT_H, font=(FONT, 11, "bold"))
         self.online_id = cv.create_text(150, 88, anchor="w", text="● Kontrol ediliyor...", fill=MUTED, font=(FONT, 11))
         # hesap butonu
         self.btn_acc = CButton(cv, 850, 34, 210, 66, "", self.toggle_acc, "dark", 12, 16)
@@ -1266,18 +1274,18 @@ class App(tk.Tk):
         self.btn_next = CButton(cv, 978, 243, 60, 60, "❯", lambda: self.slide_move(1), "dark", 16, 30)
         # bilgi hapları
         pills = [(f"🔒  {DEFAULT_SERVER}", 270), (f"Minecraft {VERSION}  •  Fabric", 250),
-                 ("⚡ FPS modları  •  🎙 Voice Chat  •  🇹🇷", 270)]
+                 ("⚡ FPS Modu  •  🎙 Voice Chat  •  🍮 Künefe Menü", 300)]
         x = (W - (sum(w for _, w in pills) + 16 * (len(pills) - 1))) // 2
         for text, pw in pills:
             rrect(cv, x, 446, x + pw, 482, 16, fill="#121823", outline="#2a3345")
             cv.create_text(x + pw / 2, 464, text=text, fill="#c9d1de", font=(FONT, 10))
             x += pw + 16
         # alt butonlar
-        CButton(cv, 72, 528, 150, 56, "Skin", lambda: self.show("skin"), "dark", 12, 14)
-        CButton(cv, 236, 528, 150, 56, "Ayarlar", lambda: self.show("settings"), "dark", 12, 14)
+        CButton(cv, 72, 528, 150, 56, "👤 Skin", lambda: self.show("skin"), "dark", 12, 14)
+        CButton(cv, 236, 528, 150, 56, "⚙ Ayarlar", lambda: self.show("settings"), "dark", 12, 14)
         self.btn_play = CButton(cv, 400, 512, 300, 88, "OYNA!", self.on_play, "primary", 26, 18)
         _WARM.append((300, 88, "off", "n", 18))
-        CButton(cv, 714, 528, 150, 56, "Mod Yöneticisi", lambda: self.show("mods"), "dark", 12, 14)
+        CButton(cv, 714, 528, 150, 56, "🧩 Mod Yöneticisi", lambda: self.show("mods"), "dark", 12, 14)
         CButton(cv, 878, 528, 150, 56, "💬 Arkadaşlar", self.open_social, "dark", 12, 14)
         # durum + ilerleme
         self.status_id = cv.create_text(550, 636, text="", fill=MUTED, font=(FONT, 11), width=760)
@@ -1527,6 +1535,61 @@ class App(tk.Tk):
             self.after(1200, self.celebrate)
         if self.user:
             self.fetch_head(self.user)
+        if "--prefetch" not in sys.argv:
+            threading.Thread(target=self._update_check, daemon=True).start()
+            threading.Thread(target=lambda: load_mll(), daemon=True).start()
+
+    # ----------------------------------------------------------------- güncelleme (internetten)
+    @staticmethod
+    def _ver_tuple(v):
+        try:
+            return tuple(int(x) for x in str(v).strip().lstrip("vV").split("."))
+        except Exception:
+            return (0,)
+
+    def _update_check(self):
+        try:
+            info = http_json(UPDATE_URL)
+            if self._ver_tuple(info.get("version")) > self._ver_tuple(APP_VERSION):
+                self.upd_info = info
+                self.after(1500, self._update_prompt)
+        except Exception:
+            pass
+
+    def _update_prompt(self):
+        info = getattr(self, "upd_info", None)
+        if not info:
+            return
+        v = info.get("version", "?")
+        try:
+            self.cv.create_rectangle(300, 12, 800, 38, fill="#3a2410", outline=ACCENT, tags="updbar")
+            self.cv.create_text(550, 25, text=f"⬆ Güncelleme mevcut: v{v}  (şu an v{APP_VERSION})", fill=ACCENT_H, font=(FONT, 11, "bold"), tags="updbar")
+        except Exception:
+            pass
+        note = info.get("notes") or ""
+        if messagebox.askyesno("Güncelleme mevcut", f"KünefeLauncher v{v} yayınlandı (sende v{APP_VERSION}).\n\n{note}\n\nŞimdi indirip kurulsun mu?"):
+            self._update_install(info)
+
+    def _update_install(self, info):
+        url = info.get("url") or ""
+        if not url.startswith("http"):
+            return
+        self.set_status("Güncelleme indiriliyor...", ACCENT_H)
+
+        def work():
+            try:
+                data = http_bytes(url, 300)
+                dst = os.path.join(os.environ.get("TEMP") or BASE_DIR, "KunefeLauncher_Setup_update.exe")
+                with open(dst, "wb") as f:
+                    f.write(data)
+                if hasattr(os, "startfile"):
+                    os.startfile(dst)
+                    self.after(500, self.destroy)
+                else:
+                    self.set_status("Güncelleme indirildi: " + dst, OK)
+            except Exception as e:
+                self.set_status("Güncelleme indirilemedi: " + str(e)[:80], BAD)
+        threading.Thread(target=work, daemon=True).start()
 
     def _bg_init(self):
         try:
@@ -2327,7 +2390,45 @@ class App(tk.Tk):
 
     # ----------------------------------------------------------------- oyun başlatma
     def set_status(self, text, color=ACCENT_H):
-        self.after(0, lambda: self.cv.itemconfig(self.status_id, text=text, fill=color))
+        def _u():
+            self.cv.itemconfig(self.status_id, text=text, fill=color)
+            if getattr(self, "_spin_on", False):
+                self.cv.itemconfig(self._spin_msg, text=text[:70])
+        self.after(0, _u)
+
+    # ----------------------------------------------------------------- dairesel açılış animasyonu
+    def _spin_show(self, text):
+        cv = self.cv
+        self._spin_on = True
+        self._spin_a = 0
+        cv.delete("spin")
+        cv.create_rectangle(0, 0, W, H, fill="#05070b", stipple="gray50", outline="", tags="spin")
+        cv.create_oval(450, 190, 650, 390, outline="#2a3345", width=10, tags="spin")
+        self._spin_arc = cv.create_arc(450, 190, 650, 390, start=90, extent=110, style="arc", outline=ACCENT, width=10, tags="spin")
+        self._spin_arc2 = cv.create_arc(482, 222, 618, 358, start=0, extent=70, style="arc", outline=ACCENT_H, width=5, tags="spin")
+        cv.create_text(550, 290, text="🍮", font=(FONT, 46), tags="spin")
+        cv.create_text(550, 430, text="KÜNEFECRAFT", fill=FG, font=(FONT, 20, "bold"), tags="spin")
+        self._spin_msg = cv.create_text(550, 464, text=text, fill=MUTED, font=(FONT, 12), width=700, tags="spin")
+        cv.tag_raise("spin")
+        self._spin_tick()
+
+    def _spin_tick(self):
+        if not getattr(self, "_spin_on", False):
+            return
+        self._spin_a = (self._spin_a + 11) % 360
+        try:
+            self.cv.itemconfig(self._spin_arc, start=90 - self._spin_a)
+            self.cv.itemconfig(self._spin_arc2, start=(self._spin_a * 1.7) % 360)
+        except Exception:
+            return
+        self.after(28, self._spin_tick)
+
+    def _spin_hide(self):
+        self._spin_on = False
+        try:
+            self.cv.delete("spin")
+        except Exception:
+            pass
 
     def set_progress(self, v, m):
         def _u():
@@ -2345,7 +2446,7 @@ class App(tk.Tk):
             "setProgress": lambda p: self.set_progress(p, state["max"]),
         }
 
-    def on_play(self):
+    def on_play(self, target=None):
         if self.busy:
             return
         if not re.fullmatch(r"\w{1,16}", self.user or ""):
@@ -2355,10 +2456,11 @@ class App(tk.Tk):
         if gp is not None and gp.poll() is None:
             if not messagebox.askyesno(APP_NAME, "Oyunu zaten açtın.\n\nYine de bir tane daha açmak ister misin?"):
                 return
-        if not IP_RE.match(DEFAULT_SERVER):
+        target = target or DEFAULT_SERVER
+        if not IP_RE.match(target) or ":" not in target:
             messagebox.showerror(APP_NAME, "Sadece sayısal IPv4 adresli sunuculara girilebilir.")
             return
-        host, port = DEFAULT_SERVER.split(":")
+        host, port = target.split(":")
         mb = int(self.cfg.get("ram_mb") or int(self.cfg.get("ram", 4)) * 1024)
         self.busy = True
         self.btn_play.set_text("HAZIRLANIYOR...")
@@ -2366,6 +2468,7 @@ class App(tk.Tk):
         self.cv.itemconfig(self.play_glow, state="hidden")
         self.glow_idx = -1
         self.set_status("Başlatılıyor...")
+        self._spin_show("Oyun hazırlanıyor...")
         threading.Thread(target=self.launch, args=(self.user, host, port, mb), daemon=True).start()
 
     @staticmethod
@@ -2401,9 +2504,14 @@ class App(tk.Tk):
         if not self.cfg.get("emote_key_set") and "key_key.emotecraft.fastchoose" not in kv:
             setkv("key_key.emotecraft.fastchoose", "key.keyboard.y")
             self.cfg["emote_key_set"] = True
-        if not self.cfg.get("lang_set"):
+        if not self.cfg.get("lang_set21"):
             setkv("lang", "tr_tr")
-            self.cfg["lang_set"] = True
+            self.cfg["lang_set21"] = True
+        if kv.get("lang", "tr_tr").lower() in ("en_us", "en_gb", ""):
+            setkv("lang", "tr_tr")
+        setkv("onboardAccessibility", "false")
+        setkv("skipMultiplayerWarning", "true")
+        setkv("tutorialStep", "none")
         low = bool(self.cfg.get("low_gfx"))
         prev = self.cfg.get("low_applied")
         if prev != low and not (prev is None and not low):
@@ -2424,9 +2532,16 @@ class App(tk.Tk):
                 rp = ["vanilla"]
         except Exception:
             rp = ["vanilla"]
-        want = list(rp)
+        want = [x for x in rp if x not in ["file/" + n for n in OLD_PACKS]]
         if "file/" + OLD_UI_PACK in want:
             want.remove("file/" + OLD_UI_PACK)
+        for n in OLD_PACKS:
+            try:
+                fp = os.path.join(MC_DIR, "resourcepacks", n)
+                if os.path.exists(fp):
+                    os.remove(fp)
+            except Exception:
+                pass
         for rp_name in READY_PACKS:
             if "file/" + rp_name not in want and not self.cfg.get("pack_off_" + rp_name):
                 want.append("file/" + rp_name)
@@ -2441,11 +2556,11 @@ class App(tk.Tk):
                 inc = []
         except Exception:
             inc = []
-        inc2 = list(inc)
+        inc2 = [x for x in inc if x not in ["file/" + n for n in OLD_PACKS]]
         for rp_name in READY_PACKS:
             if "file/" + rp_name not in inc2:
                 inc2.append("file/" + rp_name)
-        if inc2 != inc or "incompatibleResourcePacks" not in kv:
+        if inc2 != inc:
             setkv("incompatibleResourcePacks", json.dumps(inc2, separators=(",", ":")))
         if want != rp or "resourcePacks" not in kv:
             setkv("resourcePacks", json.dumps(want, separators=(",", ":")))
@@ -2530,6 +2645,12 @@ class App(tk.Tk):
                     os.remove(os.path.join(md, f))
                 except OSError:
                     pass
+        for f in list(os.listdir(md)):
+            if f.lower().startswith("morecosmetics"):
+                try:
+                    os.remove(os.path.join(md, f))
+                except OSError:
+                    pass
         for name in LOCAL_MODS:
             src = resource_path(os.path.join("assets", "extra_mods", name))
             dst = os.path.join(md, name)
@@ -2568,15 +2689,35 @@ class App(tk.Tk):
             return
         out = os.path.join(MC_DIR, "kunefe_online.txt")
         base = PRESENCE_URL.rstrip("/")
+        fr_out = os.path.join(MC_DIR, "kunefe_friends.txt")
         while proc.poll() is None:
             try:
-                req = urllib.request.Request(base + "/ping?name=" + urllib.parse.quote(name.lower()), data=b"", method="POST", headers={"User-Agent": UA})
+                addr = ""
+                try:
+                    with open(os.path.join(MC_DIR, "kunefe_state.txt"), "r", encoding="utf-8") as sf:
+                        addr = sf.read().strip()
+                except Exception:
+                    pass
+                g = GAME_MODES.get(addr, "Sunucuda" if addr else "")
+                q = "/ping?name=" + urllib.parse.quote(name.lower())
+                if g:
+                    q += "&g=" + urllib.parse.quote(g) + "&a=" + urllib.parse.quote(addr)
+                req = urllib.request.Request(base + q, data=b"", method="POST", headers={"User-Agent": UA})
                 urllib.request.urlopen(req, timeout=8).read()
                 with urllib.request.urlopen(urllib.request.Request(base + "/online", headers={"User-Agent": UA}), timeout=8) as r:
                     names = [n for n in json.loads(r.read().decode("utf-8")).get("names", []) if re.fullmatch(r"\w{1,16}", str(n))]
                 with open(out + ".tmp", "w", encoding="utf-8") as f:
                     f.write("\n".join(names))
                 os.replace(out + ".tmp", out)
+                try:
+                    fr = self.cloud("/friends")
+                    if fr.get("ok"):
+                        lines = [f"{f['name']}|{f.get('game', '')}|{f.get('addr', '')}" for f in fr.get("friends", []) if f.get("online")]
+                        with open(fr_out + ".tmp", "w", encoding="utf-8") as f2:
+                            f2.write("\n".join(lines))
+                        os.replace(fr_out + ".tmp", fr_out)
+                except Exception:
+                    pass
             except Exception:
                 pass
             for _ in range(20):
@@ -2639,6 +2780,7 @@ class App(tk.Tk):
         self.soc_sel = None
         self.soc_last = 0
         self.soc_names = []
+        self.soc_info = {}
         self.soc_polling = False
         CButton(cv, 30, 24, 150, 46, "← Ana Menü", lambda: self.show("home"), "dark", 11, 12)
         cv.create_text(550, 46, text="ARKADAŞLAR", fill=FG, font=(FONT, 20, "bold"))
@@ -2662,11 +2804,13 @@ class App(tk.Tk):
         cv.create_window(225, 450, window=self.soc_req, width=290, height=64)
         CButton(cv, 80, 496, 140, 42, "✔ Kabul Et", self._soc_accept, "ok", 10, 10)
         CButton(cv, 230, 496, 140, 42, "✖ Arkadaşı Sil", self._soc_remove, "dark", 10, 10)
-        cv.create_text(225, 570, text="● çevrimiçi   ○ çevrimdışı   (n) okunmamış", fill=MUTED, font=(FONT, 9))
+        CButton(cv, 80, 546, 290, 42, "🎮 Arkadaşına Katıl", self._soc_join, "primary", 11, 12)
+        cv.create_text(225, 604, text="● çevrimiçi   ○ çevrimdışı   (n) okunmamış", fill=MUTED, font=(FONT, 9))
         # sağ: sohbet
         self.panel(cv, 420, 90, 620, 540, flat=True)
         self.soc_title = cv.create_text(446, 116, anchor="w", text="Bir arkadaş seç", fill=FG, font=(FONT, 14, "bold"))
-        self.soc_text = tk.Text(cv, font=(FONT, 11), wrap="word", state="disabled", padx=10, pady=8, **lst)
+        tl = {k: v for k, v in lst.items() if k != "activestyle"}
+        self.soc_text = tk.Text(cv, font=(FONT, 11), wrap="word", state="disabled", padx=10, pady=8, **tl)
         cv.create_window(730, 306, window=self.soc_text, width=580, height=330)
         self.soc_text.tag_config("me", foreground=ACCENT_H)
         self.soc_text.tag_config("them", foreground="#7fd1ff")
@@ -2674,6 +2818,27 @@ class App(tk.Tk):
         cv.create_window(618, 540, window=self.soc_msg, width=380, height=44)
         self.soc_msg.bind("<Return>", lambda e: self._soc_send())
         CButton(cv, 826, 518, 192, 44, "Gönder ➤", self._soc_send, "primary", 11, 12)
+
+    def _soc_join(self):
+        n = self.soc_sel
+        if not n:
+            self._soc_say("Önce listeden bir arkadaş seç")
+            return
+        game, addr = self.soc_info.get(n, ("", ""))
+        if not addr or not IP_RE.match(addr):
+            self._soc_say(f"{n} şu an bir sunucuda değil")
+            return
+        gp = self.game_proc
+        if gp is not None and gp.poll() is None:
+            try:
+                with open(os.path.join(MC_DIR, "kunefe_join.txt"), "w", encoding="utf-8") as f:
+                    f.write(addr)
+                self._soc_say(f"Oyun açık: {game} sunucusuna geçiliyor...")
+            except Exception:
+                self._soc_say("Yazılamadı")
+            return
+        self.show("home")
+        self.on_play(target=addr)
 
     def _soc_enter(self):
         if not getattr(self, "soc_polling", False):
@@ -2773,9 +2938,10 @@ class App(tk.Tk):
             return
         fr = r.get("friends", [])
         self.soc_names = [f["name"] for f in fr]
+        self.soc_info = {f["name"]: (f.get("game", ""), f.get("addr", "")) for f in fr}
         self.soc_list.delete(0, "end")
         for f in fr:
-            self.soc_list.insert("end", f"{'●' if f['online'] else '○'} {f['name']}" + (f"  ({f['unread']})" if f.get("unread") else ""))
+            self.soc_list.insert("end", f"{'●' if f['online'] else '○'} {f['name']}" + (f"  — {f['game']}" if f.get("game") else "") + (f"  ({f['unread']})" if f.get("unread") else ""))
         if sel in self.soc_names:
             self.soc_list.selection_set(self.soc_names.index(sel))
         self.soc_req.delete(0, "end")
@@ -3038,8 +3204,11 @@ class App(tk.Tk):
             flags = 0x08000000 if os.name == "nt" else 0
             self.game_proc = subprocess.Popen(cmd, cwd=MC_DIR, creationflags=flags)
             threading.Thread(target=self._presence_loop, args=(name, self.game_proc), daemon=True).start()
-            self.set_status(f"Oyun açıldı, {SERVER_NAME} sunucusuna bağlanıyor 🍮", OK)
-            time.sleep(3)
+            self.set_status(f"Oyun açılıyor, {SERVER_NAME} sunucusuna bağlanılacak 🍮", OK)
+            for _ in range(36):
+                if self.game_proc.poll() is not None:
+                    break
+                time.sleep(0.25)
         except Exception as e:
             msg = self._net_hint(str(e))
             log_crash("launch: " + traceback.format_exc())
@@ -3052,6 +3221,7 @@ class App(tk.Tk):
                 self.busy = False
                 self.is_installed = self.quick_installed()
                 self.btn_play.set_enabled(True)
+                self._spin_hide()
                 self.btn_play.set_text("OYNA!")
                 self.cv.itemconfig(self.prog_bg, state="hidden")
                 self.cv.itemconfig(self.prog_fg, state="hidden")

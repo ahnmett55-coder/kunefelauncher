@@ -1,5 +1,6 @@
 // KünefeLauncher bulut: TAB logosu + arkadaşlar + mesajlaşma
 // D1 bağlıysa (binding adı: DB) kalıcıdır; bağlı değilse bellekte çalışır (Worker yeniden başlarsa sıfırlanır).
+const GM = {};
 let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {} };
 let loaded = false;
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
@@ -38,6 +39,9 @@ export default {
       if (!VALID.test(n)) return J({ ok: false }, 400);
       S.gseen[n] = t;
       S.seen[n] = t;
+      const g = (u.searchParams.get("g") || "").slice(0, 40);
+      const a = (u.searchParams.get("a") || "").slice(0, 40);
+      if (g) GM[n] = { g, a, t }; else delete GM[n];
       return J({ ok: true });
     }
     if (u.pathname === "/online") {
@@ -68,7 +72,8 @@ export default {
         const o = a === me ? c : a;
         if (v === "ok") {
           const unread = S.msgs.filter(m => m.to === me && m.from === o && !m.read).length;
-          fr.push({ name: o, online: t - (S.seen[o] || 0) < 90, unread });
+          const gm = GM[o] && t - GM[o].t < 90 ? GM[o] : null;
+          fr.push({ name: o, online: t - (S.seen[o] || 0) < 90, unread, game: gm ? gm.g : "", addr: gm ? gm.a : "" });
         } else if (v.startsWith("req:")) {
           (v.slice(4) === me ? outg : inc).push(o);
         }

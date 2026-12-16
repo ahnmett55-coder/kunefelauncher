@@ -1,0 +1,38 @@
+name: Windows Setup
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: mod-build
+          path: modsrc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Guncel modu kopyala
+        shell: bash
+        run: |
+          mkdir -p assets/extra_mods
+          cp modsrc/kunefe-menu-mod/dist/kunefe-menu.jar assets/extra_mods/kunefe-menu.jar
+          mkdir -p assets/packs
+      - run: pip install minecraft-launcher-lib pillow certifi pyinstaller requests
+      - run: pyinstaller --noconfirm --clean --onedir --windowed --name KunefeLauncher --icon assets/icon.ico --add-data "assets/logo.png;assets" --add-data "assets/hero.jpg;assets" --add-data "assets/packs;assets/packs" --add-data "assets/extra_mods;assets/extra_mods" --exclude-module numpy --exclude-module matplotlib --exclude-module pandas KunefeLauncher.py
+      - run: python -c "import os, shutil; os.makedirs('payload', exist_ok=True); shutil.make_archive('payload/app','zip','dist/KunefeLauncher')"
+      - run: pyinstaller --noconfirm --clean --onefile --windowed --name KunefeLauncher_Setup --icon assets/icon.ico --add-data "payload/app.zip;payload" --add-data "assets/logo.png;assets" --distpath output setup.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KunefeLauncher_Setup
+          path: output/KunefeLauncher_Setup.exe
+      - name: Surume yukle (otomatik guncelleme)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view launcher-latest >/dev/null 2>&1 || gh release create launcher-latest --title "Launcher son sürüm" --notes "Otomatik güncelleme dosyası"
+          gh release upload launcher-latest output/KunefeLauncher_Setup.exe --clobber
