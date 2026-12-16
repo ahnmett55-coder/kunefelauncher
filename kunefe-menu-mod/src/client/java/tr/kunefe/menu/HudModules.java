@@ -93,7 +93,7 @@ public final class HudModules {
         } catch (Throwable ignored) {}
         try {
             if (mc.world != null) {
-                if (d.timeMode > 0) mc.world.setTimeOfDay(d.timeMode == 1 ? 6000L : d.timeMode == 2 ? 12800L : 18000L);
+                if (d.timeMode > 0) mc.world.getLevelProperties().setTimeOfDay(d.timeMode == 1 ? 6000L : d.timeMode == 2 ? 12800L : 18000L);
                 if (d.clearWeather) { mc.world.setRainGradient(0f); mc.world.setThunderGradient(0f); }
             }
             mc.getEntityRenderDispatcher().setRenderHitboxes(d.hitboxes);

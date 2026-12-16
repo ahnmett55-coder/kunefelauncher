@@ -4,19 +4,24 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.GraphicsMode;
-import net.minecraft.client.option.ParticlesMode;
+import net.minecraft.client.option.SimpleOption;
 
 /** FPS optimizasyonu: tek tuşla hafif ayarlar. */
 public final class Perf {
     private Perf() {}
 
     public static boolean fast(MinecraftClient mc) {
-        try { return mc.options.getParticles().getValue() == ParticlesMode.MINIMAL; } catch (Throwable t) { return false; }
+        try { return ((Enum<?>) mc.options.getParticles().getValue()).ordinal() == 2; } catch (Throwable t) { return false; }
     }
 
     public static void apply(MinecraftClient mc, boolean on) {
         GameOptions o = mc.options;
-        try { o.getParticles().setValue(on ? ParticlesMode.MINIMAL : ParticlesMode.ALL); } catch (Throwable ignored) {}
+        try {
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            SimpleOption raw = o.getParticles();
+            Object[] vs = ((Enum<?>) raw.getValue()).getDeclaringClass().getEnumConstants();
+            raw.setValue(vs[on ? 2 : 0]);
+        } catch (Throwable ignored) {}
         try { o.getCloudRenderMode().setValue(on ? CloudRenderMode.OFF : CloudRenderMode.FANCY); } catch (Throwable ignored) {}
         try { o.getEntityShadows().setValue(!on); } catch (Throwable ignored) {}
         try { o.getEntityDistanceScaling().setValue(on ? 0.75 : 1.0); } catch (Throwable ignored) {}
