@@ -28,6 +28,11 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext ctx, int mx, int my, float d) {
+        KUi.bg(ctx, this.width, this.height);
+    }
+
+    @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
         super.render(ctx, mx, my, d);
         ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("KünefeCraft Ayarları"), this.width / 2, 16, 0xFFFF8C00);

@@ -1,119 +1,274 @@
 package tr.kunefe.menu;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
-/** Aesir tarzı modül listesi: her modül için aç/kapat. Çalışanlar etkin, gelecek olanlar "Yakında". */
+/** Künefe merkezi: kenar menü + kartlı modül listesi. */
 public class ModulesScreen extends Screen {
-    private static final int ORANGE = 0xFFFF8C00;
-    private static final int PER_PAGE = 12;
+    private static final String[] TABS = {"Modüller", "Kozmetikler", "Performans", "Arkadaşlar"};
+    private static final int SIDE_W = 140;
+    private static final int CARD_H = 36;
 
     private static final class Entry {
-        final String title, desc;
+        final String title;
+        final Supplier<String> desc;
+        final Item icon;
         final BooleanSupplier get;
         final Consumer<Boolean> set;
 
-        Entry(String title, String desc, BooleanSupplier get, Consumer<Boolean> set) {
+        Entry(String title, Supplier<String> desc, Item icon, BooleanSupplier get, Consumer<Boolean> set) {
             this.title = title;
             this.desc = desc;
+            this.icon = icon;
             this.get = get;
             this.set = set;
         }
     }
 
     private final Screen parent;
-    private final List<Entry> entries = new ArrayList<>();
-    private int page;
+    private int tab;
+    private int scroll;
+    private final List<Entry> mods = new ArrayList<>();
+    private final List<Entry> cos = new ArrayList<>();
+    private final List<Entry> perf = new ArrayList<>();
 
     public ModulesScreen(Screen parent) {
-        super(Text.literal("Modüller"));
-        this.parent = parent;
-        hud("Zırh Göstergesi", "Giydiğin zırhları gösterir", "armor");
-        hud("Kalkan Durumu", "Kalkan aktif mi gösterir", "shield");
-        hud("Koordinatlar", "Konum bilgilerini gösterir", "coords");
-        hud("Eşya Sayacı", "Elindeki eşyadan envanterde kaç tane var", "itemcount");
-        hud("FPS", "FPS değerini gösterir", "fps");
-        hud("Blok Bilgisi", "Baktığın bloğun/varlığın adı", "target");
-        hud("Ping", "Sunucu gecikmesini gösterir", "ping");
-        hud("Yön", "Baktığın yönü gösterir", "direction");
-        hud("Saat", "Sistem saatini gösterir", "clock");
-        hud("İksir Göstergesi", "Aktif iksir efektlerini gösterir", "potions");
-        hud("CPS", "Saniyedeki tıklamaları gösterir", "cps");
-        hud("Kombo Sayacı", "Art arda vuruş sayısını gösterir", "combo");
-        hud("Vuruş Menzili", "Hedefe olan mesafeyi gösterir", "reach");
-        hud("Tuş Vuruşları", "WASD ve zıplama tuşlarını gösterir", "keys");
-        entries.add(new Entry("Tam Parlaklık", "Sürekli gece görüşü", () -> KunefeConfig.d.fullbright, v -> KunefeConfig.d.fullbright = v));
-        entries.add(new Entry("Nişangah", "Özel nişangah (Nişangah sayfasında ayarla)", () -> KunefeConfig.d.crossOn, v -> KunefeConfig.d.crossOn = v));
-        entries.add(new Entry("El Item Pozisyonu", "Birinci şahısta eldeki eşyanın konumu", () -> KunefeConfig.d.handOn, v -> KunefeConfig.d.handOn = v));
-        String[] soon = {"Yaratık Canları", "Özel Can Çubukları", "MMORPG Araçları", "Alev Efekti", "Eşya Görünümü", "Vuruş Rengi",
-                "Hareket Bulanıklığı", "Kristal Ayarları", "Vuruş Kutuları", "Koşu Kilidi", "İsim Etiketleri", "Blok Çerçevesi",
-                "Skor Tablosu", "Eşya Fiziği", "Yakınlaştırma", "Serbest Görüş", "Mini Harita", "TPS", "Zaman Değiştirici",
-                "Hava Durumu Değiştirici", "Yayın Bildirimleri", "Yeni Kozmetik Bildirimleri", "Maç Açılışı"};
-        for (String s : soon) entries.add(new Entry(s, "Yakında", null, null));
+        this(parent, 0);
     }
 
-    private void hud(String title, String desc, String id) {
-        entries.add(new Entry(title, desc, () -> HudConfig.MODS.get(id).on, v -> {
+    public ModulesScreen(Screen parent, int tab) {
+        super(Text.literal("Künefe Menü"));
+        this.parent = parent;
+        this.tab = tab;
+        hud("Zırh Göstergesi", "Giydiğin zırhları gösterir", "armor", Items.IRON_CHESTPLATE);
+        hud("Kalkan Durumu", "Kalkan aktif mi gösterir", "shield", Items.SHIELD);
+        hud("Koordinatlar", "Konum bilgilerini gösterir", "coords", Items.COMPASS);
+        hud("Eşya Sayacı", "Elindeki eşyadan envanterde kaç tane var", "itemcount", Items.CHEST);
+        hud("FPS", "FPS değerini gösterir", "fps", Items.CLOCK);
+        hud("Blok Bilgisi", "Baktığın bloğun/varlığın adı", "target", Items.GRASS_BLOCK);
+        hud("Yaratık Canları", "Baktığın canlının canını gösterir", "mobhp", Items.GOLDEN_APPLE);
+        hud("Özel Can Çubukları", "Can ve açlığını sayıyla gösterir", "hp", Items.APPLE);
+        hud("Ping", "Sunucu gecikmesini gösterir", "ping", Items.REDSTONE);
+        hud("Yön", "Baktığın yönü gösterir", "direction", Items.MAP);
+        hud("Saat", "Sistem saatini gösterir", "clock", Items.CLOCK);
+        hud("İksir Göstergesi", "Aktif iksir efektlerini gösterir", "potions", Items.POTION);
+        hud("CPS", "Saniyedeki tıklamaları gösterir", "cps", Items.WOODEN_SWORD);
+        hud("Kombo Sayacı", "Art arda vuruş sayısını gösterir", "combo", Items.IRON_SWORD);
+        hud("Vuruş Menzili", "Hedefe olan mesafeyi gösterir", "reach", Items.ARROW);
+        hud("Tuş Vuruşları", "WASD ve zıplama tuşlarını gösterir", "keys", Items.OAK_BUTTON);
+        KunefeConfig.Data d = KunefeConfig.d;
+        mods.add(new Entry("Tam Parlaklık", () -> "Sürekli gece görüşü", Items.SUNFLOWER, () -> d.fullbright, v -> d.fullbright = v));
+        mods.add(new Entry("Nişangah", () -> "Özel nişangah (sol menüden ayarla)", Items.SPYGLASS, () -> d.crossOn, v -> d.crossOn = v));
+        mods.add(new Entry("El Item Pozisyonu", () -> "Birinci şahıs eşya konumu ve boyutu", Items.DIAMOND_SWORD, () -> d.handOn, v -> d.handOn = v));
+        mods.add(new Entry("Koşu Kilidi", () -> "İleri giderken otomatik koşar", Items.LEATHER_BOOTS, () -> d.sprintLock, v -> d.sprintLock = v));
+        mods.add(new Entry("Yakınlaştırma", () -> "C tuşuna basılı tut", Items.ENDER_EYE, () -> d.zoom, v -> d.zoom = v));
+        mods.add(new Entry("Vuruş Kutuları", () -> "Varlıkların hitboxlarını gösterir", Items.BARRIER, () -> d.hitboxes, v -> d.hitboxes = v));
+        mods.add(new Entry("Zaman Değiştirici", () -> "Sadece sende: " + new String[]{"kapalı", "gündüz", "gün batımı", "gece"}[d.timeMode] + " (tıkla: değiştir)",
+                Items.CLOCK, () -> d.timeMode != 0, v -> d.timeMode = (d.timeMode + 1) % 4));
+        mods.add(new Entry("Hava Durumu Değiştirici", () -> "Yağmur ve fırtınayı sadece sende kapatır", Items.WATER_BUCKET, () -> d.clearWeather, v -> d.clearWeather = v));
+
+        for (int i = 1; i < Cosmetics.NAMES.length; i++) {
+            final int idx = i;
+            cos.add(new Entry(Cosmetics.NAMES[i], () -> Cosmetics.DESC[idx], Items.NETHER_STAR,
+                    () -> d.cosmetic == idx, v -> d.cosmetic = v ? idx : 0));
+        }
+        cos.add(new Entry("Akıllı FPS", () -> "FPS düşünce kozmetikleri azaltır/kapatır", Items.REPEATER, () -> d.cosmeticSmart, v -> d.cosmeticSmart = v));
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        perf.add(new Entry("FPS Modu", () -> "Parçacık, bulut, gölge ve mesafeyi hafifletir", Items.LIGHTNING_ROD,
+                () -> Perf.fast(mc), v -> Perf.apply(mc, v)));
+        perf.add(new Entry("Bulutlar", () -> "Kapalıyken FPS artar", Items.WHITE_WOOL, () -> Perf.clouds(mc), v -> Perf.setClouds(mc, v)));
+        perf.add(new Entry("Varlık Gölgeleri", () -> "Kapalıyken FPS artar", Items.BLACK_CARPET, () -> Perf.shadows(mc), v -> Perf.setShadows(mc, v)));
+    }
+
+    private void hud(String title, String desc, String id, Item icon) {
+        mods.add(new Entry(title, () -> desc, icon, () -> HudConfig.MODS.get(id).on, v -> {
             HudConfig.MODS.get(id).on = v;
             HudConfig.save();
         }));
     }
 
-    private int pages() {
-        return (entries.size() + PER_PAGE - 1) / PER_PAGE;
+    private List<Entry> list() {
+        return tab == 0 ? mods : tab == 1 ? cos : perf;
     }
 
     @Override
     protected void init() {
-        int colW = 150;
-        int x0 = this.width / 2 - colW - 3;
-        int start = page * PER_PAGE;
-        for (int i = 0; i < PER_PAGE && start + i < entries.size(); i++) {
-            Entry e = entries.get(start + i);
-            int x = x0 + (i % 2) * (colW + 6);
-            int y = 34 + (i / 2) * 26;
-            ButtonWidget b = ButtonWidget.builder(label(e), btn -> {
-                if (e.get == null) return;
-                e.set.accept(!e.get.getAsBoolean());
-                KunefeConfig.save();
-                btn.setMessage(label(e));
-            }).position(x, y).width(colW).tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal(e.desc))).build();
-            b.active = e.get != null;
+        int y = 44;
+        for (int i = 0; i < TABS.length; i++) {
+            final int ti = i;
+            String label = TABS[i];
+            if (i == 0) {
+                int on = 0;
+                for (Entry e : mods) if (e.get.getAsBoolean()) on++;
+                label += "  " + on + "/" + mods.size();
+            }
+            KUi.KButton b = new KUi.KButton(10, y, SIDE_W - 20, 20, Text.literal(label), bt -> { tab = ti; scroll = 0; this.clearAndInit(); });
+            b.selected = (tab == i);
             this.addDrawableChild(b);
+            y += 22;
         }
-        int by = this.height - 28;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("<"), b -> { page = (page + pages() - 1) % pages(); this.clearAndInit(); })
-                .position(this.width / 2 - 100, by).width(40).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Bitti"), b -> this.close())
-                .position(this.width / 2 - 50, by).width(100).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal(">"), b -> { page = (page + 1) % pages(); this.clearAndInit(); })
-                .position(this.width / 2 + 60, by).width(40).build());
+        y += 8;
+        this.addDrawableChild(new KUi.KButton(10, y, SIDE_W - 20, 20, Text.literal("Nişangah"), b -> this.client.setScreen(new CrosshairScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 22, SIDE_W - 20, 20, Text.literal("El Pozisyonu"), b -> this.client.setScreen(new HandScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 44, SIDE_W - 20, 20, Text.literal("HUD Düzeni"), b -> this.client.setScreen(new HudEditorScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 66, SIDE_W - 20, 20, Text.literal("Skin Mağazası"), b -> this.client.setScreen(new SkinStoreScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 88, SIDE_W - 20, 20, Text.literal("KP Kozmetikleri"), b -> this.client.setScreen(new CosmeticsScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, this.height - 30, SIDE_W - 20, 20, Text.literal("Geri"), b -> this.close()).primary());
     }
 
-    private static Text label(Entry e) {
-        if (e.get == null) return Text.literal(e.title + ": Yakında");
-        return Text.literal(e.title + ": " + (e.get.getAsBoolean() ? "AÇIK" : "KAPALI"));
+    private int colW() {
+        return (this.width - SIDE_W - 16 * 3) / 2;
+    }
+
+    private int contentX() {
+        return SIDE_W + 16;
+    }
+
+    private int viewTop() {
+        return 40;
+    }
+
+    private int viewBottom() {
+        return this.height - 10;
+    }
+
+    private int totalRows() {
+        if (tab == 3) return KunefeJoin.friends().size();
+        return (list().size() + 1) / 2;
+    }
+
+    private int cardX(int i) {
+        return contentX() + (i % 2) * (colW() + 16);
+    }
+
+    private int cardY(int i) {
+        return viewTop() + (i / 2) * (CARD_H + 6) - scroll;
+    }
+
+    @Override
+    public void renderBackground(DrawContext ctx, int mx, int my, float d) {
+        KUi.bg(ctx, this.width, this.height);
     }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
+        renderBackground(ctx, mx, my, d);
+        ctx.fill(0, 0, SIDE_W, this.height, KUi.SIDE);
+        ctx.fill(SIDE_W - 1, 0, SIDE_W, this.height, KUi.LINE);
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal("KÜNEFECRAFT"), 12, 14, KUi.GOLD);
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal("v2.1"), 12, 26, KUi.MUTED);
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal(TABS[tab]), contentX(), 16, KUi.TEXT);
+        ctx.fill(contentX(), 30, this.width - 16, 31, KUi.LINE);
+
+        ctx.enableScissor(contentX(), viewTop(), this.width - 8, viewBottom());
+        if (tab == 3) renderFriends(ctx, mx, my);
+        else {
+            List<Entry> l = list();
+            for (int i = 0; i < l.size(); i++) {
+                int x = cardX(i), y = cardY(i);
+                if (y + CARD_H < viewTop() || y > viewBottom()) continue;
+                Entry e = l.get(i);
+                boolean hov = mx >= x && mx < x + colW() && my >= y && my < y + CARD_H && my >= viewTop();
+                KUi.card(ctx, x, y, colW(), CARD_H, hov);
+                boolean on = e.get.getAsBoolean();
+                ctx.drawItem(new ItemStack(e.icon), x + 8, y + 10);
+                ctx.drawTextWithShadow(this.textRenderer, Text.literal(e.title), x + 32, y + 7, on ? KUi.TEXT : 0xFFC8BCA8);
+                String ds = e.desc.get();
+                int maxw = colW() - 32 - 44;
+                if (this.textRenderer.getWidth(ds) > maxw) ds = this.textRenderer.trimToWidth(ds, maxw - 6) + "...";
+                ctx.drawTextWithShadow(this.textRenderer, Text.literal(ds), x + 32, y + 20, KUi.MUTED);
+                KUi.toggle(ctx, x + colW() - 36, y + 12, on);
+            }
+        }
+        ctx.disableScissor();
         super.render(ctx, mx, my, d);
-        int on = 0;
-        for (Entry e : entries) if (e.get != null && e.get.getAsBoolean()) on++;
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Modüller  " + on + "/" + entries.size()
-                + "   (sayfa " + (page + 1) + "/" + pages() + ")"), this.width / 2, 14, ORANGE);
+    }
+
+    private void renderFriends(DrawContext ctx, int mx, int my) {
+        List<KunefeJoin.Friend> fl = KunefeJoin.friends();
+        if (fl.isEmpty()) {
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal("Çevrimiçi arkadaşın yok. Arkadaşları KünefeLauncher'dan ekleyebilirsin."),
+                    contentX(), viewTop() + 8, KUi.MUTED);
+            return;
+        }
+        int w = this.width - contentX() - 16;
+        for (int i = 0; i < fl.size(); i++) {
+            KunefeJoin.Friend f = fl.get(i);
+            int y = viewTop() + i * (CARD_H + 6) - scroll;
+            if (y + CARD_H < viewTop() || y > viewBottom()) continue;
+            KUi.card(ctx, contentX(), y, w, CARD_H, false);
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(f.name), contentX() + 10, y + 7, KUi.TEXT);
+            boolean playing = !f.game.isEmpty();
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(playing ? "Oynuyor: " + f.game : "Çevrimiçi (launcher)"),
+                    contentX() + 10, y + 20, playing ? KUi.GREEN : KUi.MUTED);
+            if (playing && !f.addr.isEmpty()) {
+                int bx = contentX() + w - 90;
+                boolean hov = mx >= bx && mx < bx + 80 && my >= y + 8 && my < y + 28;
+                ctx.fill(bx, y + 8, bx + 80, y + 28, hov ? 0xFFFF9140 : KUi.ORANGE);
+                ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Katıl"), bx + 40, y + 14, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (button != 0 || mx < contentX() || my < viewTop() || my > viewBottom()) return false;
+        if (tab == 3) {
+            List<KunefeJoin.Friend> fl = KunefeJoin.friends();
+            int w = this.width - contentX() - 16;
+            for (int i = 0; i < fl.size(); i++) {
+                int y = viewTop() + i * (CARD_H + 6) - scroll;
+                int bx = contentX() + w - 90;
+                KunefeJoin.Friend f = fl.get(i);
+                if (!f.game.isEmpty() && !f.addr.isEmpty() && mx >= bx && mx < bx + 80 && my >= y + 8 && my < y + 28) {
+                    this.client.setScreen(null);
+                    KunefeJoin.connect(this.client, f.addr);
+                    return true;
+                }
+            }
+            return false;
+        }
+        List<Entry> l = list();
+        for (int i = 0; i < l.size(); i++) {
+            int x = cardX(i), y = cardY(i);
+            if (mx >= x && mx < x + colW() && my >= y && my < y + CARD_H) {
+                Entry e = l.get(i);
+                e.set.accept(!e.get.getAsBoolean());
+                KunefeConfig.save();
+                if (tab == 1) { /* kozmetik: seçim değişti, diğerleri güncellenir */ }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double h, double v) {
+        int content = totalRows() * (CARD_H + 6);
+        int max = Math.max(0, content - (viewBottom() - viewTop()));
+        scroll = (int) Math.max(0, Math.min(max, scroll - v * 24));
+        return true;
     }
 
     @Override
     public void close() {
         KunefeConfig.save();
+        HudConfig.save();
         if (this.client != null) this.client.setScreen(parent);
     }
 }

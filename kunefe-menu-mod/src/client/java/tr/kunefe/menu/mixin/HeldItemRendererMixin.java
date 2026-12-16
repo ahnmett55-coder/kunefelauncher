@@ -24,6 +24,8 @@ public class HeldItemRendererMixin {
             boolean left = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.LEFT);
             float x = d.handX * 0.01f * (left ? -1 : 1);
             m.translate(x, d.handY * 0.01f, d.handZ * 0.01f);
+            float sc = d.handScale / 100f;
+            if (sc > 0.1f && sc != 1f) m.scale(sc, sc, sc);
         } catch (Throwable ignored) {}
     }
 }

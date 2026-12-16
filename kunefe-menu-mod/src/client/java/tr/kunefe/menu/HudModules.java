@@ -48,6 +48,8 @@ public final class HudModules {
             case "reach": return "Vuruş menzili";
             case "itemcount": return "Eşya Sayacı";
             case "shield": return "Kalkan Durumu";
+            case "mobhp": return "Yaratık Canı";
+            case "hp": return "Can / Açlık";
             default: return id;
         }
     }
@@ -56,6 +58,7 @@ public final class HudModules {
     public static void tick(MinecraftClient mc) {
         if (mc.options == null) return;
         fullbright(mc);
+        extras(mc);
         long now = System.currentTimeMillis();
         boolean l = mc.options.attackKey.isPressed();
         boolean r = mc.options.useKey.isPressed();
@@ -66,6 +69,35 @@ public final class HudModules {
         while (!LEFT.isEmpty() && now - LEFT.peekFirst() > 1000) LEFT.pollFirst();
         while (!RIGHT.isEmpty() && now - RIGHT.peekFirst() > 1000) RIGHT.pollFirst();
         if (combo > 0 && (now - lastHit > 2000 || (mc.player != null && mc.player.hurtTime > 0))) combo = 0;
+    }
+
+    private static boolean zooming;
+    private static int savedFov = 70;
+    public static net.minecraft.client.option.KeyBinding zoomKey;
+
+    private static void extras(MinecraftClient mc) {
+        KunefeConfig.Data d = KunefeConfig.d;
+        try {
+            if (d.sprintLock && mc.player != null && mc.options.forwardKey.isPressed()) mc.options.sprintKey.setPressed(true);
+        } catch (Throwable ignored) {}
+        try {
+            if (zoomKey != null && d.zoom) {
+                if (zoomKey.isPressed()) {
+                    if (!zooming) { savedFov = mc.options.getFov().getValue(); zooming = true; }
+                    mc.options.getFov().setValue(30);
+                } else if (zooming) {
+                    mc.options.getFov().setValue(savedFov);
+                    zooming = false;
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (mc.world != null) {
+                if (d.timeMode > 0) mc.world.setTimeOfDay(d.timeMode == 1 ? 6000L : d.timeMode == 2 ? 12800L : 18000L);
+                if (d.clearWeather) { mc.world.setRainGradient(0f); mc.world.setThunderGradient(0f); }
+            }
+            mc.getEntityRenderDispatcher().setRenderHitboxes(d.hitboxes);
+        } catch (Throwable ignored) {}
     }
 
     private static boolean fbApplied;
@@ -174,6 +206,18 @@ public final class HudModules {
                     }
                     return h.getName().getString() + ": " + n;
                 }
+                case "mobhp": {
+                    HitResult hr = mc.crosshairTarget;
+                    if (hr instanceof EntityHitResult && ((EntityHitResult) hr).getEntity() instanceof net.minecraft.entity.LivingEntity) {
+                        net.minecraft.entity.LivingEntity le = (net.minecraft.entity.LivingEntity) ((EntityHitResult) hr).getEntity();
+                        return le.getName().getString() + "  " + String.format("%.1f/%.0f", le.getHealth(), le.getMaxHealth());
+                    }
+                    return "Can: -";
+                }
+                case "hp":
+                    if (mc.player == null) return "Can: -";
+                    return String.format("Can: %.0f/%.0f  Açlık: %d", mc.player.getHealth(), mc.player.getMaxHealth(),
+                            mc.player.getHungerManager().getFoodLevel());
                 case "shield":
                     if (mc.player == null) return "Kalkan: -";
                     return "Kalkan: " + (mc.player.isBlocking() ? "AKTİF" : "pasif");

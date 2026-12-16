@@ -74,6 +74,11 @@ public class SkinStoreScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext ctx, int mx, int my, float d) {
+        KUi.bg(ctx, this.width, this.height);
+    }
+
+    @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
         super.render(ctx, mx, my, d);
         int cx = this.width / 2;

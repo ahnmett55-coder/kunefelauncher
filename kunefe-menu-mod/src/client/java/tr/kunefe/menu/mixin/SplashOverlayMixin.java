@@ -12,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class SplashOverlayMixin {
     private static final String[] NEWS = {
         "• Künefe Menü: nişangah editörü, skin mağazası, HUD modülleri",
-        "• El eşyası konumu ayarı",
+        "• Kendi kozmetiklerimiz + FPS optimizasyonu",
         "• TAB listesinde KünefeLauncher logosu",
-        "• Hazır kaynak paketleri otomatik aktif",
+        "• Yeni ESC menüsü ve kartlı modül listesi",
         "• Sadece sayısal IPv4 sunuculara giriş"
     };
     private static final String[] TIPS = {
@@ -32,7 +32,7 @@ public class SplashOverlayMixin {
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = ctx.getScaledWindowWidth();
             int y = 12;
-            ctx.drawCenteredTextWithShadow(mc.textRenderer, "KÜNEFELAUNCHER v2.0 • YENİLİKLER", w / 2, y, 0xFFFF8C00);
+            ctx.drawCenteredTextWithShadow(mc.textRenderer, "KÜNEFELAUNCHER v2.1 • YENİLİKLER", w / 2, y, 0xFFFF8C00);
             y += 14;
             for (String s : NEWS) {
                 ctx.drawCenteredTextWithShadow(mc.textRenderer, s, w / 2, y, 0xFFFFFFFF);

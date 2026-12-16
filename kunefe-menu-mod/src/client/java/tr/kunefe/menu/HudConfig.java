@@ -49,6 +49,8 @@ public final class HudConfig {
         MODS.put("reach", new Mod(false, 120, 22));
         MODS.put("itemcount", new Mod(false, 120, 38));
         MODS.put("shield", new Mod(false, 120, 54));
+        MODS.put("mobhp", new Mod(false, 120, 70));
+        MODS.put("hp", new Mod(false, 120, 86));
     }
 
     private static Path file() {

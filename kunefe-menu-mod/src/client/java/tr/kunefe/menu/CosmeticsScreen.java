@@ -69,6 +69,11 @@ public class CosmeticsScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext ctx, int mx, int my, float d) {
+        KUi.bg(ctx, this.width, this.height);
+    }
+
+    @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         int cx = this.width / 2;
