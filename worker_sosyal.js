@@ -1,7 +1,10 @@
 // KünefeLauncher bulut: TAB logosu + arkadaşlar + mesajlaşma
 // D1 bağlıysa (binding adı: DB) kalıcıdır; bağlı değilse bellekte çalışır (Worker yeniden başlarsa sıfırlanır).
 const GM = {};
-let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {} };
+const CS = {};      // ad -> {c, t}  (kozmetik)
+const SK = {};      // skin id -> base64 png (bellek)
+const PREM_C = [4, 5, 6, 7], PREM_E = [4, 5, 6];
+let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {}, own: {} };
 let loaded = false;
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
 const VALID = /^\w{1,16}$/;
@@ -12,6 +15,7 @@ async function load(env) {
     await env.DB.exec("CREATE TABLE IF NOT EXISTS st (k TEXT PRIMARY KEY, v TEXT)");
     const r = await env.DB.prepare("SELECT v FROM st WHERE k='s'").first();
     if (r) S = Object.assign(S, JSON.parse(r.v));
+    if (!S.own) S.own = {};
   } catch (e) {}
 }
 async function save(env) {
@@ -48,10 +52,62 @@ export default {
       for (const k of Object.keys(S.gseen)) if (t - S.gseen[k] > 90) delete S.gseen[k];
       return J({ ok: true, names: Object.keys(S.gseen) });
     }
+    // --- skin deposu: POST /skin/put?id=..  GET /skin/<id>.png
+    if (u.pathname === "/skin/put" && req.method === "POST") {
+      const id = u.searchParams.get("id") || "";
+      if (!/^[0-9a-f]{8,32}$/.test(id)) return J({ ok: false, err: "id" }, 400);
+      const buf = new Uint8Array(await req.arrayBuffer());
+      if (buf.length < 100 || buf.length > 30000) return J({ ok: false, err: "Skin dosyası çok büyük/küçük" }, 400);
+      if (!(buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)) return J({ ok: false, err: "PNG değil" }, 400);
+      let bin = ""; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      const b64 = btoa(bin);
+      SK[id] = b64;
+      if (env.DB) { try { await env.DB.exec("CREATE TABLE IF NOT EXISTS sk (id TEXT PRIMARY KEY, v TEXT)"); await env.DB.prepare("INSERT INTO sk(id,v) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET v=?2").bind(id, b64).run(); } catch (e) {} }
+      return J({ ok: true });
+    }
+    if (u.pathname.startsWith("/skin/") && req.method === "GET") {
+      const id = u.pathname.slice(6).replace(/\.png$/, "");
+      if (!/^[0-9a-f]{8,32}$/.test(id)) return new Response("yok", { status: 404 });
+      let b64 = SK[id];
+      if (!b64 && env.DB) { try { const r = await env.DB.prepare("SELECT v FROM sk WHERE id=?1").bind(id).first(); if (r) b64 = r.v; } catch (e) {} }
+      if (!b64) return new Response("yok", { status: 404 });
+      const bin = atob(b64), out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return new Response(out, { headers: { "content-type": "image/png", "cache-control": "public, max-age=60", "access-control-allow-origin": "*" } });
+    }
+    // --- kozmetik / sahiplik
+    if (u.pathname === "/own" && req.method === "GET") {
+      const n = (u.searchParams.get("name") || "").toLowerCase();
+      return J({ ok: true, own: VALID.test(n) ? (S.own[n] || []) : [] });
+    }
+    if (u.pathname === "/cos/set" && req.method === "POST") {
+      const n = (u.searchParams.get("name") || "").toLowerCase();
+      let c = parseInt(u.searchParams.get("c") || "0", 10) || 0;
+      if (!VALID.test(n) || c < 0 || c > 40) return J({ ok: false }, 400);
+      if (PREM_C.includes(c) && !(S.own[n] || []).includes("c" + c)) c = 0;
+      if (c > 0) CS[n] = { c, t }; else delete CS[n];
+      S.gseen[n] = t; S.seen[n] = t;
+      return J({ ok: true, c });
+    }
+    if (u.pathname === "/cos/all" && req.method === "GET") {
+      const map = {};
+      for (const [k, v] of Object.entries(CS)) { if (t - v.t > 120) delete CS[k]; else map[k] = v.c; }
+      return J({ ok: true, map });
+    }
     if (req.method !== "POST") return new Response("KunefeCloud");
     // --- kimlikli uç noktalar
     let b;
     try { b = await req.json(); } catch (e) { return J({ ok: false, err: "json" }, 400); }
+    if (u.pathname === "/admin/grant" || u.pathname === "/admin/revoke") {
+      if (!env.ADMIN_KEY || String(b.key || "") !== env.ADMIN_KEY) return J({ ok: false, err: "Yönetici anahtarı yanlış" }, 403);
+      const n = String(b.name || "").toLowerCase(), it = String(b.item || "").toLowerCase();
+      if (!VALID.test(n) || !/^[ce]\d{1,2}$/.test(it)) return J({ ok: false, err: "Eşya örn: c4 veya e5" }, 400);
+      const arr = S.own[n] || (S.own[n] = []);
+      if (u.pathname === "/admin/grant") { if (!arr.includes(it)) arr.push(it); }
+      else S.own[n] = arr.filter(x => x !== it);
+      await save(env);
+      return J({ ok: true, own: S.own[n] });
+    }
     const me = String(b.name || "").toLowerCase();
     const tok = String(b.token || "");
     if (!VALID.test(me) || tok.length < 16) return J({ ok: false, err: "kimlik" }, 400);

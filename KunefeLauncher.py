@@ -128,8 +128,8 @@ MC_DIR = os.path.join(BASE_DIR, "minecraft")
 CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
-UA = "KunefeLauncher/2.1 (python launcher)"
-APP_VERSION = "2.1"
+UA = "KunefeLauncher/2.2 (python launcher)"
+APP_VERSION = "2.2"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
@@ -137,7 +137,7 @@ DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lo
 BASE_MODS = [
     "fabric-api", "sodium", "sodium-extra", "simple-voice-chat", "entityculling",
     "lithium", "ferrite-core", "immediatelyfast", "modernfix", "moreculling",
-    "hud-mover", "emotecraft",
+    "hud-mover",
 ]
 SITE_URL = "https://kunefecraft.com.tr"
 # Mojang'a ulaşılamayan ağlar için hazır oyun paketi (GitHub Release; bkz. .github/workflows/game-pack.yml)
@@ -148,8 +148,7 @@ READY_PACKS = []; OLD_PACKS = ["dark_gold_gui.zip", "orange_pvp.zip"]           
 LOCAL_MODS = ["showthelyrics-2.1.4-1.21.4.jar", "kunefe-menu.jar"]      # assets/extra_mods
 # TAB logosu: Cloudflare Worker adresi (bkz. CLOUDFLARE_KURULUM_TR.txt)
 PRESENCE_URL = "https://kunefe-online.mahmut-ulu-27.workers.dev"
-SKIN_API = SITE_URL + "/skin.php"              # skin yükleme (site/skin.php dosyasını sitene koy)
-SKIN_BASE_URL = SITE_URL + "/skins/"
+SKIN_BASE_URL = "https://kunefe-online.mahmut-ulu-27.workers.dev/skin/"   # skinler Cloudflare Worker'da saklanır
 SKIN_PACK = "kunefe_skin.zip"
 OLD_UI_PACK = "kunefe_ui.zip"   # eski sürümlerin kendi doku paketi (artık kaldırılır)
 DEFAULT_SKIN_NAMES = ("steve", "alex", "ari", "efe", "kai", "makena", "noor", "sunny", "zuri")
@@ -164,6 +163,7 @@ ANNOUNCEMENTS = [
     {"title": "Kozmetikler Geldi! 🎩", "text": "MoreCosmetics artık otomatik kuruluyor: şapka, pelerin ve daha fazlası. ESC menüsündeki Özelleştir butonundan KP ile yeni kozmetikler alabilirsin."},
     {"title": "Arkadaşlar ve Mesajlaşma 💬", "text": "Launcher'dan arkadaş ekleyip bulut üzerinden mesajlaşabilirsin. Ana ekrandaki Arkadaşlar butonuna bas."},
     {"title": "Künefe Menü v2.1 🍮", "text": "Yeni ESC menüsü, kartlı modül listesi, kendi kozmetiklerimiz, FPS modu ve arkadaşına tek tıkla katıl. Nişangah ve el konumu otomatik aktif."},
+    {"title": "Emoteler ve Kozmetikler 💃", "text": "Artık kendi emote ve kozmetiklerimiz var: Y tuşuyla emote menüsü. KünefeLauncher'lı herkes birbirinin kozmetiğini görür, emoteleri ise sunucudaki herkes görür."},
     {"title": "Eğlence Başlasın!", "text": "Arkadaşlarınla sunucuya katıl, etkinlikleri ve yeni güncellemeleri buradan takip et."},
 ]
 UPDATE_URL = "https://raw.githubusercontent.com/ahnmett55-coder/kunefelauncher/win-build/version.json"
@@ -1994,7 +1994,26 @@ class App(tk.Tk):
         try:
             with open(path, "rb") as f:
                 data = f.read()
-            res = http_post_multipart(SKIN_API, {"id": sid}, {"file": ("skin.png", data, "image/png")})
+            if len(data) > 28000:
+                try:
+                    import io
+                    im = Image.open(io.BytesIO(data)).convert("RGBA")
+                    bio = io.BytesIO()
+                    im.save(bio, "PNG", optimize=True)
+                    data = bio.getvalue()
+                except Exception:
+                    pass
+            req = urllib.request.Request(SKIN_BASE_URL.replace("/skin/", "/skin/put") + "?id=" + sid, data=data,
+                                         headers={"Content-Type": "image/png", "User-Agent": UA}, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=25) as r:
+                    res = json.loads(r.read().decode("utf-8", "replace"))
+            except urllib.error.HTTPError as he:
+                try:
+                    res = json.loads(he.read().decode("utf-8", "replace"))
+                except Exception:
+                    res = {"ok": False, "message": f"Skin sunucusu hata verdi (HTTP {he.code})."}
+                res.setdefault("message", res.get("err"))
             ok = bool(isinstance(res, dict) and res.get("ok"))
             msg = res.get("message") if isinstance(res, dict) else None
         except urllib.error.HTTPError as e:
@@ -2501,9 +2520,12 @@ class App(tk.Tk):
                 changed = True
             if k not in order:
                 order.append(k)
-        if not self.cfg.get("emote_key_set") and "key_key.emotecraft.fastchoose" not in kv:
-            setkv("key_key.emotecraft.fastchoose", "key.keyboard.y")
-            self.cfg["emote_key_set"] = True
+        if not self.cfg.get("emote_key_set22"):
+            self.cfg["emote_key_set22"] = True
+            kv.pop("key_key.emotecraft.fastchoose", None)
+            if "key_key.emotecraft.fastchoose" in order:
+                order.remove("key_key.emotecraft.fastchoose")
+            changed = True
         if not self.cfg.get("lang_set21"):
             setkv("lang", "tr_tr")
             self.cfg["lang_set21"] = True
@@ -2646,7 +2668,7 @@ class App(tk.Tk):
                 except OSError:
                     pass
         for f in list(os.listdir(md)):
-            if f.lower().startswith("morecosmetics"):
+            if f.lower().startswith(("morecosmetics", "emotecraft")):
                 try:
                     os.remove(os.path.join(md, f))
                 except OSError:
@@ -3160,6 +3182,9 @@ class App(tk.Tk):
             if not launch_id:
                 raise RuntimeError("Fabric kuruldu ama sürüm bulunamadı.")
 
+            if not self.cfg.get("emo_removed22"):
+                self.cfg["emo_removed22"] = True
+                self.cfg["mods_checked"] = 0
             if not fast or time.time() - self.cfg.get("mods_checked", 0) > 7 * 86400:
                 self.ensure_base_mods()
                 self.cfg["mods_checked"] = time.time()
