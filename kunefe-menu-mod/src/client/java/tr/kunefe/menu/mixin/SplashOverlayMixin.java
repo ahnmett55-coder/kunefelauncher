@@ -32,7 +32,7 @@ public class SplashOverlayMixin {
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = ctx.getScaledWindowWidth();
             int y = 12;
-            ctx.drawCenteredTextWithShadow(mc.textRenderer, "KÜNEFELAUNCHER v2.1 • YENİLİKLER", w / 2, y, 0xFFFF8C00);
+            ctx.drawCenteredTextWithShadow(mc.textRenderer, "KÜNEFELAUNCHER v2.2 • YENİLİKLER", w / 2, y, 0xFFFF8C00);
             y += 14;
             for (String s : NEWS) {
                 ctx.drawCenteredTextWithShadow(mc.textRenderer, s, w / 2, y, 0xFFFFFFFF);

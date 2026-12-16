@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 
 /** Künefe merkezi: kenar menü + kartlı modül listesi. */
 public class ModulesScreen extends Screen {
-    private static final String[] TABS = {"Modüller", "Kozmetikler", "Performans", "Arkadaşlar"};
+    private static final String[] TABS = {"Modüller", "Kozmetikler", "Performans", "Emoteler", "Arkadaşlar"};
     private static final int SIDE_W = 140;
     private static final int CARD_H = 36;
 
@@ -28,6 +28,12 @@ public class ModulesScreen extends Screen {
         final Item icon;
         final BooleanSupplier get;
         final Consumer<Boolean> set;
+        BooleanSupplier locked;
+        boolean action;
+
+        Entry locked(BooleanSupplier l) { this.locked = l; return this; }
+        Entry action() { this.action = true; return this; }
+        boolean isLocked() { return locked != null && locked.getAsBoolean(); }
 
         Entry(String title, Supplier<String> desc, Item icon, BooleanSupplier get, Consumer<Boolean> set) {
             this.title = title;
@@ -44,6 +50,7 @@ public class ModulesScreen extends Screen {
     private final List<Entry> mods = new ArrayList<>();
     private final List<Entry> cos = new ArrayList<>();
     private final List<Entry> perf = new ArrayList<>();
+    private final List<Entry> emo = new ArrayList<>();
 
     public ModulesScreen(Screen parent) {
         this(parent, 0);
@@ -82,11 +89,16 @@ public class ModulesScreen extends Screen {
 
         for (int i = 1; i < Cosmetics.NAMES.length; i++) {
             final int idx = i;
-            cos.add(new Entry(Cosmetics.NAMES[i], () -> Cosmetics.DESC[idx], Items.NETHER_STAR,
-                    () -> d.cosmetic == idx, v -> d.cosmetic = v ? idx : 0));
+            cos.add(new Entry(Cosmetics.NAMES[i], () -> Cloud.owns("c", idx) ? Cosmetics.DESC[idx] : "Kilitli: satın al veya yetkiliden iste", Items.NETHER_STAR,
+                    () -> d.cosmetic == idx, v -> d.cosmetic = v ? idx : 0).locked(() -> !Cloud.owns("c", idx)));
         }
         cos.add(new Entry("Akıllı FPS", () -> "FPS düşünce kozmetikleri azaltır/kapatır", Items.REPEATER, () -> d.cosmeticSmart, v -> d.cosmeticSmart = v));
 
+        for (int i = 1; i < Emotes.NAMES.length; i++) {
+            final int idx = i;
+            emo.add(new Entry(Emotes.NAMES[i], () -> Cloud.owns("e", idx) ? Emotes.DESC[idx] : "Kilitli: satın al veya yetkiliden iste",
+                    Items.MUSIC_DISC_CAT, () -> false, v -> Emotes.play(MinecraftClient.getInstance(), idx)).locked(() -> !Cloud.owns("e", idx)).action());
+        }
         MinecraftClient mc = MinecraftClient.getInstance();
         perf.add(new Entry("FPS Modu", () -> "Parçacık, bulut, gölge ve mesafeyi hafifletir", Items.LIGHTNING_ROD,
                 () -> Perf.fast(mc), v -> Perf.apply(mc, v)));
@@ -102,7 +114,7 @@ public class ModulesScreen extends Screen {
     }
 
     private List<Entry> list() {
-        return tab == 0 ? mods : tab == 1 ? cos : perf;
+        return tab == 0 ? mods : tab == 1 ? cos : tab == 3 ? emo : perf;
     }
 
     @Override
@@ -147,7 +159,7 @@ public class ModulesScreen extends Screen {
     }
 
     private int totalRows() {
-        if (tab == 3) return KunefeJoin.friends().size();
+        if (tab == 4) return KunefeJoin.friends().size();
         return (list().size() + 1) / 2;
     }
 
@@ -170,12 +182,12 @@ public class ModulesScreen extends Screen {
         ctx.fill(0, 0, SIDE_W, this.height, KUi.SIDE);
         ctx.fill(SIDE_W - 1, 0, SIDE_W, this.height, KUi.LINE);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("KÜNEFECRAFT"), 12, 14, KUi.GOLD);
-        ctx.drawTextWithShadow(this.textRenderer, Text.literal("v2.1"), 12, 26, KUi.MUTED);
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal("v2.2"), 12, 26, KUi.MUTED);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal(TABS[tab]), contentX(), 16, KUi.TEXT);
         ctx.fill(contentX(), 30, this.width - 16, 31, KUi.LINE);
 
         ctx.enableScissor(contentX(), viewTop(), this.width - 8, viewBottom());
-        if (tab == 3) renderFriends(ctx, mx, my);
+        if (tab == 4) renderFriends(ctx, mx, my);
         else {
             List<Entry> l = list();
             for (int i = 0; i < l.size(); i++) {
@@ -191,7 +203,13 @@ public class ModulesScreen extends Screen {
                 int maxw = colW() - 32 - 44;
                 if (this.textRenderer.getWidth(ds) > maxw) ds = this.textRenderer.trimToWidth(ds, maxw - 6) + "...";
                 ctx.drawTextWithShadow(this.textRenderer, Text.literal(ds), x + 32, y + 20, KUi.MUTED);
-                KUi.toggle(ctx, x + colW() - 36, y + 12, on);
+                if (e.isLocked()) {
+                    ctx.drawTextWithShadow(this.textRenderer, Text.literal("Kilitli"), x + colW() - 40, y + 14, KUi.RED);
+                } else if (e.action) {
+                    ctx.drawTextWithShadow(this.textRenderer, Text.literal("Oynat"), x + colW() - 42, y + 14, KUi.ORANGE);
+                } else {
+                    KUi.toggle(ctx, x + colW() - 36, y + 12, on);
+                }
             }
         }
         ctx.disableScissor();
@@ -228,7 +246,7 @@ public class ModulesScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
         if (button != 0 || mx < contentX() || my < viewTop() || my > viewBottom()) return false;
-        if (tab == 3) {
+        if (tab == 4) {
             List<KunefeJoin.Friend> fl = KunefeJoin.friends();
             int w = this.width - contentX() - 16;
             for (int i = 0; i < fl.size(); i++) {
@@ -248,6 +266,7 @@ public class ModulesScreen extends Screen {
             int x = cardX(i), y = cardY(i);
             if (mx >= x && mx < x + colW() && my >= y && my < y + CARD_H) {
                 Entry e = l.get(i);
+                if (e.isLocked()) return true;
                 e.set.accept(!e.get.getAsBoolean());
                 KunefeConfig.save();
                 if (tab == 1) { /* kozmetik: seçim değişti, diğerleri güncellenir */ }

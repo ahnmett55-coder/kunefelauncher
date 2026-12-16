@@ -38,9 +38,10 @@ public class KunefePauseScreen extends Screen {
         add(x + hw + 4, y + 72, hw, "İstatistikler", b -> {
             try { this.client.setScreen(new net.minecraft.client.gui.screen.StatsScreen(this, this.client.player.getStatHandler())); } catch (Throwable ignored) {}
         }, 0);
-        add(x, y + 96, hw, "Arkadaşlar", b -> this.client.setScreen(new ModulesScreen(this, 3)), 0);
+        add(x, y + 96, hw, "Arkadaşlar", b -> this.client.setScreen(new ModulesScreen(this, 4)), 0);
         add(x + hw + 4, y + 96, hw, "Kozmetikler", b -> this.client.setScreen(new ModulesScreen(this, 1)), 0);
-        add(x, y + 120, w, "Skin Mağazası", b -> this.client.setScreen(new SkinStoreScreen(this)), 0);
+        add(x, y + 120, hw, "Skin Mağazası", b -> this.client.setScreen(new SkinStoreScreen(this)), 0);
+        add(x + hw + 4, y + 120, hw, "Emoteler", b -> this.client.setScreen(new ModulesScreen(this, 3)), 0);
         add(x, y + 154, w, "Bağlantıyı Kes", b -> {
             try {
                 this.client.world.disconnect();

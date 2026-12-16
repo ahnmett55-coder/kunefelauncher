@@ -1,7 +1,10 @@
 package tr.kunefe.menu;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -32,6 +35,7 @@ public class KunefeMenuClient implements ClientModInitializer {
     private static boolean pendingForce;
     private static int scanCd;
     private static KeyBinding menuKey;
+    private static KeyBinding emoteKey;
 
     private static boolean isLobby(String addr) {
         if (addr == null) return false;
@@ -57,6 +61,63 @@ public class KunefeMenuClient implements ClientModInitializer {
         } catch (Throwable ignored) {}
     }
 
+    private static java.nio.file.Path adminFile() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kunefemenu_admin.txt");
+    }
+
+    private static void say(String m) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        mc.execute(() -> { if (mc.player != null) mc.player.sendMessage(Text.literal("§6[Künefe] §f" + m), false); });
+    }
+
+    private static void admin(String path, String player, String item) {
+        Cloud.async(() -> {
+            try {
+                String key = Files.exists(adminFile()) ? Files.readString(adminFile(), StandardCharsets.UTF_8).trim() : "";
+                if (key.isEmpty()) { say("Önce /kunefe anahtar <anahtar> ile yönetici anahtarını gir."); return; }
+                com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                o.addProperty("key", key);
+                o.addProperty("name", player.toLowerCase(java.util.Locale.ROOT));
+                o.addProperty("item", item);
+                String r = Cloud.adminPost(path, o.toString());
+                com.google.gson.JsonObject j = com.google.gson.JsonParser.parseString(r).getAsJsonObject();
+                say(j.has("ok") && j.get("ok").getAsBoolean() ? "Tamam: " + player + " / " + item : "Hata: " + (j.has("err") ? j.get("err").getAsString() : r));
+            } catch (Exception e) {
+                say("Buluta ulaşılamadı.");
+            }
+        });
+    }
+
+    private static void registerCommands() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+                ClientCommandManager.literal("kunefe")
+                        .requires(src -> src.getPlayer() != null && src.getPlayer().hasPermissionLevel(2))
+                        .then(ClientCommandManager.literal("anahtar")
+                                .then(ClientCommandManager.argument("anahtar", StringArgumentType.word()).executes(c -> {
+                                    try {
+                                        Files.writeString(adminFile(), StringArgumentType.getString(c, "anahtar"), StandardCharsets.UTF_8);
+                                        say("Yönetici anahtarı kaydedildi.");
+                                    } catch (Exception e) { say("Kaydedilemedi."); }
+                                    return 1;
+                                })))
+                        .then(ClientCommandManager.literal("ver")
+                                .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
+                                        .then(ClientCommandManager.argument("esya", StringArgumentType.word()).executes(c -> {
+                                            admin("/admin/grant", StringArgumentType.getString(c, "oyuncu"), StringArgumentType.getString(c, "esya"));
+                                            return 1;
+                                        }))))
+                        .then(ClientCommandManager.literal("al")
+                                .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
+                                        .then(ClientCommandManager.argument("esya", StringArgumentType.word()).executes(c -> {
+                                            admin("/admin/revoke", StringArgumentType.getString(c, "oyuncu"), StringArgumentType.getString(c, "esya"));
+                                            return 1;
+                                        }))))
+                        .then(ClientCommandManager.literal("yardim").executes(c -> {
+                            say("/kunefe ver <oyuncu> <c4|e5>  (c=kozmetik, e=emote)  |  /kunefe al <oyuncu> <eşya>  |  /kunefe anahtar <anahtar>");
+                            return 1;
+                        }))));
+    }
+
     @Override
     public void onInitializeClient() {
         KunefeConfig.load();
@@ -67,12 +128,21 @@ public class KunefeMenuClient implements ClientModInitializer {
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("Künefe: Menüyü aç",
                 InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "KünefeCraft"));
 
+        emoteKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("Künefe: Emote menüsü",
+                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, "KünefeCraft"));
+        registerCommands();
+
         HudRenderCallback.EVENT.register((ctx, tc) -> HudModules.renderAll(ctx));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            try { HudModules.tick(mc); Presence.tick(mc); Cosmetics.tick(mc); } catch (Throwable ignored) {}
+            try { HudModules.tick(mc); Presence.tick(mc); Cosmetics.tick(mc); Emotes.tick(mc); Cloud.tick(mc); } catch (Throwable ignored) {}
             try {
                 if (menuKey != null && menuKey.wasPressed() && mc.currentScreen == null && mc.player != null) {
                     mc.setScreen(new ModulesScreen(null, 0));
+                }
+            } catch (Throwable ignored) {}
+            try {
+                if (emoteKey != null && emoteKey.wasPressed() && mc.currentScreen == null && mc.player != null) {
+                    mc.setScreen(new ModulesScreen(null, 3));
                 }
             } catch (Throwable ignored) {}
             try {

@@ -21,20 +21,14 @@ public final class Cosmetics {
         try { mc.world.addParticle(e, x, y, z, 0, 0.01, 0); } catch (Throwable ignored) {}
     }
 
-    public static void tick(MinecraftClient mc) {
+    /** Seçili ve sahip olunan kozmetik (yoksa 0). */
+    public static int selected() {
         int c = KunefeConfig.d.cosmetic;
-        if (c <= 0 || mc.player == null || mc.world == null || mc.isPaused()) return;
-        // Birinci şahıs: kendini görmezsin, hiç parçacık üretme (FPS kazancı)
-        if (mc.options.getPerspective() == Perspective.FIRST_PERSON) return;
-        t++;
-        int every = 2;
-        if (KunefeConfig.d.cosmeticSmart) {
-            int fps = mc.getCurrentFps();
-            if (fps < 25) return;
-            if (fps < 45) every = 5;
-        }
-        if (t % every != 0) return;
-        double x = mc.player.getX(), y = mc.player.getY(), z = mc.player.getZ();
+        if (c <= 0 || c >= NAMES.length) return 0;
+        return Cloud.owns("c", c) ? c : 0;
+    }
+
+    private static void spawn(MinecraftClient mc, int c, double x, double y, double z) {
         double a = t * 0.35;
         switch (c) {
             case 1: p(mc, ParticleTypes.FLAME, x + Math.cos(a) * 0.6, y + 0.1, z + Math.sin(a) * 0.6); break;
@@ -45,11 +39,37 @@ public final class Cosmetics {
                 p(mc, ParticleTypes.END_ROD, x + Math.cos(a) * 0.35, y + 2.25, z + Math.sin(a) * 0.35);
                 p(mc, ParticleTypes.END_ROD, x + Math.cos(a + Math.PI) * 0.35, y + 2.25, z + Math.sin(a + Math.PI) * 0.35);
                 break;
-            case 6:
-                if (mc.player.getVelocity().horizontalLengthSquared() > 0.001) p(mc, ParticleTypes.END_ROD, x, y + 0.2, z);
-                break;
+            case 6: p(mc, ParticleTypes.END_ROD, x + (Math.random() - 0.5) * 0.3, y + 0.2, z + (Math.random() - 0.5) * 0.3); break;
             case 7: p(mc, ParticleTypes.SOUL_FIRE_FLAME, x + Math.cos(a) * 0.6, y + 0.9, z + Math.sin(a) * 0.6); break;
             default: break;
+        }
+    }
+
+    public static void tick(MinecraftClient mc) {
+        if (mc.player == null || mc.world == null || mc.isPaused()) return;
+        t++;
+        int every = 2;
+        if (KunefeConfig.d.cosmeticSmart) {
+            int fps = mc.getCurrentFps();
+            if (fps < 25) return;
+            if (fps < 45) every = 5;
+        }
+        if (t % every != 0) return;
+        // kendin (birinci şahısta kendini görmezsin: üretme)
+        int mine = selected();
+        if (mine > 0 && mc.options.getPerspective() != Perspective.FIRST_PERSON) {
+            spawn(mc, mine, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        }
+        // diğer KünefeLauncher oyuncuları
+        if (Cloud.COS.isEmpty()) return;
+        int n = 0;
+        for (net.minecraft.entity.player.PlayerEntity o : mc.world.getPlayers()) {
+            if (o == mc.player || n >= 6) continue;
+            Integer c = Cloud.COS.get(o.getName().getString().toLowerCase(java.util.Locale.ROOT));
+            if (c == null || c <= 0 || c >= NAMES.length) continue;
+            if (mc.player.squaredDistanceTo(o) > 24 * 24) continue;
+            spawn(mc, c, o.getX(), o.getY(), o.getZ());
+            n++;
         }
     }
 }
