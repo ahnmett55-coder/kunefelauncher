@@ -3,7 +3,7 @@
 const GM = {};
 const CS = {};      // ad -> {c, t}  (kozmetik)
 const SK = {};      // skin id -> base64 png (bellek)
-const PREM_C = [4, 5, 6, 7], PREM_E = [4, 5, 6];
+const PREM_C = [4, 5, 6, 7, 8, 9, 10], PREM_E = [4, 5, 6];
 let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {}, own: {} };
 let loaded = false;
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });

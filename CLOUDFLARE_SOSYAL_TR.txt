@@ -13,5 +13,5 @@ ARKADAS + MESAJLASMA (Cloudflare Worker)
 4) Oyunda (op iken): /kunefe anahtar <ADMIN_KEY>  -> bir kere gir.
    /kunefe ver <oyuncu> c4   (kozmetik 4)     /kunefe ver <oyuncu> e5   (emote 5)
    /kunefe al  <oyuncu> c4   (geri al)
-   Ücretli: kozmetik 4-7, emote 4-6. Diğerleri herkese açık.
+   Ücretli: kozmetik 4-10, emote 4-6. Diğerleri herkese açık.
 Site satın alma sistemin Worker'a istek atabiliyorsa: POST https://kunefe-online.mahmut-ulu-27.workers.dev/admin/grant  gövde: {"key":"ADMIN_KEY","name":"oyuncu","item":"e5"}
