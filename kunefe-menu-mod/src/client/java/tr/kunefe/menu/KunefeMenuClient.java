@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -131,6 +132,11 @@ public class KunefeMenuClient implements ClientModInitializer {
         emoteKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("Künefe: Emote menüsü",
                 InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, "KünefeCraft"));
         registerCommands();
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer) {
+                helper.register(new CosmeticFeature((net.minecraft.client.render.entity.PlayerEntityRenderer) renderer));
+            }
+        });
 
         HudRenderCallback.EVENT.register((ctx, tc) -> HudModules.renderAll(ctx));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

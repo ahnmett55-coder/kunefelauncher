@@ -87,13 +87,7 @@ public class ModulesScreen extends Screen {
                 Items.CLOCK, () -> d.timeMode != 0, v -> d.timeMode = (d.timeMode + 1) % 4));
         mods.add(new Entry("Hava Durumu Değiştirici", () -> "Yağmur ve fırtınayı sadece sende kapatır", Items.WATER_BUCKET, () -> d.clearWeather, v -> d.clearWeather = v));
 
-        for (int i = 1; i < Cosmetics.NAMES.length; i++) {
-            final int idx = i;
-            cos.add(new Entry(Cosmetics.NAMES[i], () -> Cloud.owns("c", idx) ? Cosmetics.DESC[idx] : "Kilitli: satın al veya yetkiliden iste", Items.NETHER_STAR,
-                    () -> d.cosmetic == idx, v -> d.cosmetic = v ? idx : 0).locked(() -> !Cloud.owns("c", idx)));
-        }
-        cos.add(new Entry("Akıllı FPS", () -> "FPS düşünce kozmetikleri azaltır/kapatır", Items.REPEATER, () -> d.cosmeticSmart, v -> d.cosmeticSmart = v));
-
+        perf.add(new Entry("Akıllı Kozmetik FPS", () -> "FPS düşünce model kozmetiklerin çizimini sınırlar", Items.REPEATER, () -> d.cosmeticSmart, v -> d.cosmeticSmart = v));
         for (int i = 1; i < Emotes.NAMES.length; i++) {
             final int idx = i;
             emo.add(new Entry(Emotes.NAMES[i], () -> Cloud.owns("e", idx) ? Emotes.DESC[idx] : "Kilitli: satın al veya yetkiliden iste",
@@ -158,9 +152,54 @@ public class ModulesScreen extends Screen {
         return this.height - 10;
     }
 
+    private static final int SHOP_H = 128;
+
+    private int shopCols() {
+        return 3;
+    }
+
+    private int shopW() {
+        return (this.width - contentX() - 16 - 2 * 8) / 3;
+    }
+
+    private int contentHeight() {
+        if (tab == 4) return KunefeJoin.friends().size() * (CARD_H + 6);
+        if (tab == 1) return ((Cosmetics.NAMES.length - 1 + 2) / 3) * (SHOP_H + 8);
+        return ((list().size() + 1) / 2) * (CARD_H + 6);
+    }
+
+    private void renderShop(DrawContext ctx, int mx, int my) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        int cw = shopW();
+        int n = Cosmetics.NAMES.length - 1;
+        for (int i = 1; i <= n; i++) {
+            int x = contentX() + ((i - 1) % 3) * (cw + 8);
+            int y = viewTop() + ((i - 1) / 3) * (SHOP_H + 8) - scroll;
+            if (y + SHOP_H < viewTop() || y > viewBottom()) continue;
+            boolean hov = mx >= x && mx < x + cw && my >= y && my < y + SHOP_H && my >= viewTop();
+            KUi.card(ctx, x, y, cw, SHOP_H, hov);
+            Cosmetics.Spec sp = Cosmetics.spec(i);
+            if (mc.player != null && sp != null) {
+                Cosmetics.forceId = i;
+                Cosmetics.previewFlip = true;
+                try {
+                    net.minecraft.client.gui.screen.ingame.InventoryScreen.drawEntity(ctx, x + 4, y + 4, x + cw - 4, y + SHOP_H - 40,
+                            sp.head ? 52 : 40, 0.0625f, x + cw / 2f - 30, y + 30, mc.player);
+                } catch (Throwable ignored) {
+                }
+                Cosmetics.forceId = 0;
+                Cosmetics.previewFlip = false;
+            }
+            boolean owned = Cloud.owns("c", i);
+            boolean on = KunefeConfig.d.cosmetic == i && owned;
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(Cosmetics.NAMES[i]), x + 8, y + SHOP_H - 34, KUi.TEXT);
+            String st = !owned ? "Kilitli" : (on ? "Takılı" : (Cosmetics.free(i) ? "Ücretsiz • Tıkla: tak" : "Sahipsin • Tıkla: tak"));
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(st), x + 8, y + SHOP_H - 20, !owned ? KUi.RED : (on ? KUi.GREEN : KUi.GOLD));
+        }
+    }
+
     private int totalRows() {
-        if (tab == 4) return KunefeJoin.friends().size();
-        return (list().size() + 1) / 2;
+        return 0;
     }
 
     private int cardX(int i) {
@@ -188,6 +227,7 @@ public class ModulesScreen extends Screen {
 
         ctx.enableScissor(contentX(), viewTop(), this.width - 8, viewBottom());
         if (tab == 4) renderFriends(ctx, mx, my);
+        else if (tab == 1) renderShop(ctx, mx, my);
         else {
             List<Entry> l = list();
             for (int i = 0; i < l.size(); i++) {
@@ -261,6 +301,21 @@ public class ModulesScreen extends Screen {
             }
             return false;
         }
+        if (tab == 1) {
+            int cw = shopW();
+            for (int i = 1; i < Cosmetics.NAMES.length; i++) {
+                int x = contentX() + ((i - 1) % 3) * (cw + 8);
+                int y = viewTop() + ((i - 1) / 3) * (SHOP_H + 8) - scroll;
+                if (mx >= x && mx < x + cw && my >= y && my < y + SHOP_H) {
+                    if (Cloud.owns("c", i)) {
+                        KunefeConfig.d.cosmetic = KunefeConfig.d.cosmetic == i ? 0 : i;
+                        KunefeConfig.save();
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
         List<Entry> l = list();
         for (int i = 0; i < l.size(); i++) {
             int x = cardX(i), y = cardY(i);
@@ -278,7 +333,7 @@ public class ModulesScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        int content = totalRows() * (CARD_H + 6);
+        int content = contentHeight();
         int max = Math.max(0, content - (viewBottom() - viewTop()));
         scroll = (int) Math.max(0, Math.min(max, scroll - v * 24));
         return true;

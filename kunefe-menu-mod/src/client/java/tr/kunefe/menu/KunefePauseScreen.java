@@ -80,7 +80,7 @@ public class KunefePauseScreen extends Screen {
         KUi.border(ctx, rx, y0, rw, y1 - y0, KUi.LINE);
         if (this.client != null && this.client.player != null) {
             ctx.drawTextWithShadow(this.textRenderer, Text.literal(this.client.player.getName().getString()), rx + 8, y0 + 8, KUi.TEXT);
-            String cn = Cosmetics.NAMES[Math.max(0, Math.min(KunefeConfig.d.cosmetic, Cosmetics.NAMES.length - 1))];
+            String cn = Cosmetics.NAMES[Math.max(0, Math.min(Cosmetics.selected(), Cosmetics.NAMES.length - 1))];
             ctx.drawTextWithShadow(this.textRenderer, Text.literal("Kozmetik: " + cn), rx + 8, y0 + 20, KUi.MUTED);
             InventoryScreen.drawEntity(ctx, rx + 4, y0 + 32, rx + rw - 4, y1 - 8, 52, 0.0625f, mx, my, this.client.player);
         }

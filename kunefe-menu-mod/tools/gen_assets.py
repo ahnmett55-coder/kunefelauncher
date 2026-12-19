@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Kozmetik modelleri (cosmetics.json + cosmetics.png) ve yükleme ekranı görselini üretir."""
+import json, math, os
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "src", "client", "resources", "assets", "kunefemenu")
+
+def P(x, y, z, w, h, d, color, pivot=(0, 0, 0), rot=(0, 0, 0)):
+    return dict(x=x, y=y, z=z, w=w, h=h, d=d, color=color, pivot=list(pivot), rot=list(rot))
+
+# attach: head | body, back: arkadan önizleme, glow: parlak, price: 0 = ücretsiz (c<=3), diğerleri kilitli
+C = []
+def add(name, attach, parts, back=False, glow=False):
+    C.append(dict(name=name, attach=attach, back=back, glow=glow, parts=parts))
+
+add("Uzun Şapka", "head", [
+    P(-6, -9, -6, 12, 1, 12, "#151515"), P(-4, -17, -4, 8, 8, 8, "#1c1c1c"), P(-4.2, -10.5, -4.2, 8.4, 1.5, 8.4, "#9a9a9a")])
+add("Aşçı Şapkası", "head", [
+    P(-4.3, -11, -4.3, 8.6, 3, 8.6, "#e9e9e9"), P(-5, -16, -5, 10, 5.2, 10, "#fafafa")])
+add("Altın Taç", "head", [
+    P(-4.3, -11, -4.3, 8.6, 3, 8.6, "#f2b81c"),
+    P(-4.3, -14, -4.3, 2, 3, 2, "#ffd34d"), P(2.3, -14, -4.3, 2, 3, 2, "#ffd34d"),
+    P(-4.3, -14, 2.3, 2, 3, 2, "#ffd34d"), P(2.3, -14, 2.3, 2, 3, 2, "#ffd34d"),
+    P(-1, -13.5, -4.3, 2, 2.5, 1, "#e0361e")])
+add("Cadı Şapkası", "head", [
+    P(-7, -9, -7, 14, 1, 14, "#2a2438"), P(-4.2, -10.5, -4.2, 8.4, 1.6, 8.4, "#7a3fb0"),
+    P(-4, -14, -4, 8, 4.5, 8, "#322a44"), P(-3, -18, -3, 6, 4.5, 6, "#322a44"),
+    P(-1.5, 0, -1.5, 3, 3.5, 3, "#322a44", pivot=(0, -21, 0), rot=(0, 0, 18))])
+add("Şeytan Boynuzları", "head", [
+    P(-4.4, -11, -1, 2, 3, 2, "#b3121c"), P(-4.9, -13.5, -0.6, 1.4, 2.6, 1.4, "#e0262f"),
+    P(2.4, -11, -1, 2, 3, 2, "#b3121c"), P(3.5, -13.5, -0.6, 1.4, 2.6, 1.4, "#e0262f")])
+add("Melek Halesi", "head", [
+    P(-4, -14, -4, 8, 1, 1, "#ffe58a"), P(-4, -14, 3, 8, 1, 1, "#ffe58a"),
+    P(-4, -14, -3, 1, 1, 6, "#ffe58a"), P(3, -14, -3, 1, 1, 6, "#ffe58a")], glow=True)
+add("Kanatlar", "body", [
+    P(0, 0, 0, 11, 2, 1, "#f2f2f2", pivot=(1.5, 2, 2.5), rot=(0, 30, 8)),
+    P(0, 0, 0, 9, 2, 1, "#dedede", pivot=(1.5, 4.5, 2.5), rot=(0, 30, 2)),
+    P(0, 0, 0, 7, 2, 1, "#c9c9c9", pivot=(1.5, 7, 2.5), rot=(0, 30, -4)),
+    P(-11, 0, 0, 11, 2, 1, "#f2f2f2", pivot=(-1.5, 2, 2.5), rot=(0, -30, -8)),
+    P(-9, 0, 0, 9, 2, 1, "#dedede", pivot=(-1.5, 4.5, 2.5), rot=(0, -30, -2)),
+    P(-7, 0, 0, 7, 2, 1, "#c9c9c9", pivot=(-1.5, 7, 2.5), rot=(0, -30, 4))], back=True)
+add("Sırt Çantası", "body", [
+    P(-3.5, 1, 2.1, 7, 9, 4, "#7a4a21"), P(-3.6, 1, 2.1, 7.2, 3, 4.2, "#5e3817"),
+    P(-0.8, 4, 6.2, 1.6, 2, 0.6, "#d9b04c")], back=True)
+add("Pelerin", "body", [
+    P(-4, 0, 0, 8, 15, 1, "#b01e2d", pivot=(0, 0, 2.2), rot=(7, 0, 0)),
+    P(-4, 14.5, 0, 8, 1.2, 1.1, "#ffd24a", pivot=(0, 0, 2.2), rot=(7, 0, 0))], back=True)
+add("Viking Kaskı", "head", [
+    P(-4.6, -9.6, -4.6, 9.2, 3.6, 9.2, "#8d8f94"), P(-4.7, -7.3, -4.7, 9.4, 1.2, 9.4, "#5d5f64"),
+    P(-6.8, -9, -1, 2.4, 2, 2, "#f1e6c8"), P(-7.8, -11.4, -0.8, 1.6, 3, 1.6, "#f1e6c8"),
+    P(4.4, -9, -1, 2.4, 2, 2, "#f1e6c8"), P(6.2, -11.4, -0.8, 1.6, 3, 1.6, "#f1e6c8")])
+
+def shade(hexc, f):
+    h = hexc.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return (min(255, int(r * f)), min(255, int(g * f)), min(255, int(b * f)), 255)
+
+# --- doku atlası (shelf packer)
+SIZE = 256
+img = Image.new("RGBA", (SIZE, SIZE), (255, 0, 255, 255))
+dr = ImageDraw.Draw(img)
+cx = cy = rowh = 0
+for c in C:
+    for p in c["parts"]:
+        w, h, d = math.ceil(p["w"]), math.ceil(p["h"]), math.ceil(p["d"])
+        rw, rh = 2 * d + 2 * w + 1, d + h + 1
+        if cx + rw > SIZE:
+            cx, cy, rowh = 0, cy + rowh, 0
+        assert cy + rh <= SIZE, "atlas dolu"
+        p["u"], p["v"] = cx, cy
+        col = p["color"]
+        faces = [
+            ((cx + d, cy, w, d), 1.18), ((cx + d + w, cy, w, d), 0.62),
+            ((cx, cy + d, d, h), 0.82), ((cx + d, cy + d, w, h), 1.0),
+            ((cx + d + w, cy + d, d, h), 0.82), ((cx + 2 * d + w, cy + d, w, h), 0.9)]
+        for (fx, fy, fw, fh), f in faces:
+            dr.rectangle([fx, fy, fx + fw, fy + fh], fill=shade(col, f))
+        cx += rw
+        rowh = max(rowh, rh)
+img.save(os.path.join(OUT, "textures", "cosmetic.png")) if os.path.isdir(os.path.join(OUT, "textures")) else None
+os.makedirs(os.path.join(OUT, "textures"), exist_ok=True)
+img.save(os.path.join(OUT, "textures", "cosmetic.png"))
+for c in C:
+    for p in c["parts"]:
+        del p["color"]
+with open(os.path.join(OUT, "cosmetics.json"), "w", encoding="utf-8") as f:
+    json.dump(dict(texture=SIZE, items=C), f, ensure_ascii=False)
+
+# --- yükleme ekranı (1600x900 tasarım)
+W, H = 1600, 900
+bg = Image.new("RGBA", (W, H), (18, 14, 11, 255))
+d = ImageDraw.Draw(bg)
+def font(sz, bold=True):
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", sz)
+ORANGE, TXT, MUT = (255, 122, 26, 255), (241, 232, 216, 255), (154, 141, 123, 255)
+logo = Image.open(os.path.join(HERE, "logo.png")).convert("RGBA")
+logo.thumbnail((200, 200))
+bg.alpha_composite(logo, (W // 2 - logo.width // 2, 60))
+t = "KÜNEFECRAFT"
+tw = d.textlength(t, font=font(30))
+d.text((W // 2 - tw / 2, 270), t, font=font(30), fill=ORANGE)
+def column(x, title, lines):
+    d.line([(x, 340), (x + 640, 340)], fill=ORANGE, width=2)
+    d.text((x, 360), title, font=font(30), fill=ORANGE)
+    y = 410
+    for ln in lines:
+        d.rectangle([x, y + 9, x + 8, y + 17], fill=ORANGE)
+        d.text((x + 22, y), ln, font=font(21, False), fill=TXT)
+        y += 36
+column(150, "BU SÜRÜMDE", [
+    "Yeni ESC menüsü ve kartlı Künefe Menü.",
+    "Model kozmetikler: şapka, kanat, pelerin.",
+    "Kozmetikleri KünefeLauncher'lı herkes görür.",
+    "Emoteler: Y tuşu, herkes görür.",
+    "FPS modu ve akıllı kozmetik azaltma.",
+    "Yakınlaştırma, koşu kilidi, vuruş kutuları.",
+    "Zaman ve hava durumu değiştirici.",
+    "Arkadaşına tek tıkla katıl.",
+    "Sağ Shift ile Künefe Menü her yerde.",
+    "Sunucuya otomatik giriş ve otomatik login."])
+column(810, "İPUCU", [
+    "Kozmetiği almadan önce menüde dene.",
+    "Sağ Shift: Künefe Menü'yü açar.",
+    "Y: emote menüsü.",
+    "C: yakınlaştırma (basılı tut).",
+    "El pozisyonu açılınca büyük tutuş olur.",
+    "Oyun kasıyorsa Performans > FPS Modu.",
+    "HUD'u 'HUD Düzeni'nde sürükle.",
+    "Skin Mağazası'ndan istediğin skini al."])
+t2 = "Oyun hazırlanıyor..."
+tw2 = d.textlength(t2, font=font(26))
+d.text((W // 2 - tw2 / 2, 770), t2, font=font(26), fill=TXT)
+bg.save(os.path.join(OUT, "textures", "loading.png"))
+print("ok", len(C), "kozmetik")

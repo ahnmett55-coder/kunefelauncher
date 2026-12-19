@@ -24,7 +24,7 @@ public final class Cloud {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     /** Ücretli eşyalar: "c4" kozmetik 4, "e5" emote 5. Diğerleri herkese açık. */
-    public static final int[] PREMIUM_COS = {4, 5, 6, 7};
+    public static final int[] PREMIUM_COS = {4, 5, 6, 7, 8, 9, 10};
     public static final int[] PREMIUM_EMO = {4, 5, 6};
 
     public static final Set<String> OWN = ConcurrentHashMap.newKeySet();

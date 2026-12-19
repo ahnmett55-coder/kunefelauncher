@@ -1,24 +1,95 @@
 package tr.kunefe.menu;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.client.model.ModelData;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.ModelPartBuilder;
+import net.minecraft.client.model.ModelTransform;
+import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.Identifier;
 
-/** Künefe kozmetikleri (parçacık tabanlı, FPS'e duyarlı). Sadece sen görürsün. */
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Künefe model kozmetikleri (assets/kunefemenu/cosmetics.json içinden okunur). */
 public final class Cosmetics {
-    public static final String[] NAMES = {"Yok", "Ateş Aurası", "Kalp Yağmuru", "Nota Dansı", "Büyü Halkası",
-            "Melek Halesi", "Yıldız İzi", "Ruh Ateşi"};
-    public static final String[] DESC = {"Kozmetik kullanma", "Ayaklarında dönen alev", "Başının üstünde kalpler",
-            "Etrafında dans eden notalar", "Etrafında dönen büyü", "Başının üstünde ışık halkası",
-            "Yürürken arkanda yıldız izi", "Mavi ruh alevi aurası"};
+    public static final Identifier TEX = Identifier.of("kunefemenu", "textures/cosmetic.png");
 
-    private static int t;
+    public static final class Spec {
+        public String name;
+        public boolean head, back, glow;
+        public ModelPart model;
+    }
+
+    public static final List<Spec> SPECS = new ArrayList<>();
+    /** NAMES[0] = "Yok", NAMES[i] = i. kozmetik */
+    public static String[] NAMES = {"Yok"};
+    /** Menüde önizleme: > 0 ise oyuncu bu kozmetikle çizilir. */
+    public static int forceId;
+    public static boolean previewFlip;
+
+    static {
+        load();
+    }
 
     private Cosmetics() {}
 
-    private static void p(MinecraftClient mc, ParticleEffect e, double x, double y, double z) {
-        try { mc.world.addParticle(e, x, y, z, 0, 0.01, 0); } catch (Throwable ignored) {}
+    private static float f(JsonObject o, String k) {
+        return o.get(k).getAsFloat();
+    }
+
+    private static void load() {
+        try {
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(
+                    Cosmetics.class.getResourceAsStream("/assets/kunefemenu/cosmetics.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+            int tex = root.get("texture").getAsInt();
+            JsonArray items = root.getAsJsonArray("items");
+            List<String> names = new ArrayList<>();
+            names.add("Yok");
+            for (JsonElement e : items) {
+                JsonObject it = e.getAsJsonObject();
+                Spec sp = new Spec();
+                sp.name = it.get("name").getAsString();
+                sp.head = it.get("attach").getAsString().equals("head");
+                sp.back = it.get("back").getAsBoolean();
+                sp.glow = it.get("glow").getAsBoolean();
+                ModelData md = new ModelData();
+                int n = 0;
+                for (JsonElement pe : it.getAsJsonArray("parts")) {
+                    JsonObject p = pe.getAsJsonObject();
+                    JsonArray pv = p.getAsJsonArray("pivot");
+                    JsonArray rt = p.getAsJsonArray("rot");
+                    md.getRoot().addChild("p" + (n++),
+                            ModelPartBuilder.create().uv(p.get("u").getAsInt(), p.get("v").getAsInt())
+                                    .cuboid(f(p, "x"), f(p, "y"), f(p, "z"), f(p, "w"), f(p, "h"), f(p, "d")),
+                            ModelTransform.of(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat(),
+                                    (float) Math.toRadians(rt.get(0).getAsFloat()), (float) Math.toRadians(rt.get(1).getAsFloat()),
+                                    (float) Math.toRadians(rt.get(2).getAsFloat())));
+                }
+                sp.model = TexturedModelData.of(md, tex, tex).createModel();
+                SPECS.add(sp);
+                names.add(sp.name);
+            }
+            NAMES = names.toArray(new String[0]);
+        } catch (Throwable t) {
+            SPECS.clear();
+            NAMES = new String[]{"Yok"};
+        }
+    }
+
+    public static Spec spec(int id) {
+        return id >= 1 && id <= SPECS.size() ? SPECS.get(id - 1) : null;
+    }
+
+    /** 1-3 ücretsiz, 4+ ücretli. */
+    public static boolean free(int id) {
+        return !Cloud.premium("c", id);
     }
 
     /** Seçili ve sahip olunan kozmetik (yoksa 0). */
@@ -28,48 +99,15 @@ public final class Cosmetics {
         return Cloud.owns("c", c) ? c : 0;
     }
 
-    private static void spawn(MinecraftClient mc, int c, double x, double y, double z) {
-        double a = t * 0.35;
-        switch (c) {
-            case 1: p(mc, ParticleTypes.FLAME, x + Math.cos(a) * 0.6, y + 0.1, z + Math.sin(a) * 0.6); break;
-            case 2: p(mc, ParticleTypes.HEART, x + (Math.random() - 0.5) * 0.6, y + 2.2, z + (Math.random() - 0.5) * 0.6); break;
-            case 3: p(mc, ParticleTypes.NOTE, x + Math.cos(a) * 0.7, y + 1.0 + Math.sin(a * 0.5) * 0.5, z + Math.sin(a) * 0.7); break;
-            case 4: p(mc, ParticleTypes.WITCH, x + Math.cos(a) * 0.7, y + 1.0 + Math.sin(a) * 0.4, z + Math.sin(a) * 0.7); break;
-            case 5:
-                p(mc, ParticleTypes.END_ROD, x + Math.cos(a) * 0.35, y + 2.25, z + Math.sin(a) * 0.35);
-                p(mc, ParticleTypes.END_ROD, x + Math.cos(a + Math.PI) * 0.35, y + 2.25, z + Math.sin(a + Math.PI) * 0.35);
-                break;
-            case 6: p(mc, ParticleTypes.END_ROD, x + (Math.random() - 0.5) * 0.3, y + 0.2, z + (Math.random() - 0.5) * 0.3); break;
-            case 7: p(mc, ParticleTypes.SOUL_FIRE_FLAME, x + Math.cos(a) * 0.6, y + 0.9, z + Math.sin(a) * 0.6); break;
-            default: break;
-        }
+    /** Verilen oyuncu için giyilecek kozmetik. */
+    public static int idFor(net.minecraft.entity.player.PlayerEntity p) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (p == mc.player) return forceId > 0 ? forceId : selected();
+        Integer c = Cloud.COS.get(p.getName().getString().toLowerCase(java.util.Locale.ROOT));
+        return c == null ? 0 : c;
     }
 
     public static void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null || mc.isPaused()) return;
-        t++;
-        int every = 2;
-        if (KunefeConfig.d.cosmeticSmart) {
-            int fps = mc.getCurrentFps();
-            if (fps < 25) return;
-            if (fps < 45) every = 5;
-        }
-        if (t % every != 0) return;
-        // kendin (birinci şahısta kendini görmezsin: üretme)
-        int mine = selected();
-        if (mine > 0 && mc.options.getPerspective() != Perspective.FIRST_PERSON) {
-            spawn(mc, mine, mc.player.getX(), mc.player.getY(), mc.player.getZ());
-        }
-        // diğer KünefeLauncher oyuncuları
-        if (Cloud.COS.isEmpty()) return;
-        int n = 0;
-        for (net.minecraft.entity.player.PlayerEntity o : mc.world.getPlayers()) {
-            if (o == mc.player || n >= 6) continue;
-            Integer c = Cloud.COS.get(o.getName().getString().toLowerCase(java.util.Locale.ROOT));
-            if (c == null || c <= 0 || c >= NAMES.length) continue;
-            if (mc.player.squaredDistanceTo(o) > 24 * 24) continue;
-            spawn(mc, c, o.getX(), o.getY(), o.getZ());
-            n++;
-        }
+        // model tabanlı: her kare çizimde yapılır, burada iş yok
     }
 }

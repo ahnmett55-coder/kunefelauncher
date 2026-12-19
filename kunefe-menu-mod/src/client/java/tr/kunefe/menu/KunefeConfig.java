@@ -10,7 +10,7 @@ import java.nio.file.Path;
 
 /** Künefe Menü ayarları (config/kunefemenu.json). */
 public final class KunefeConfig {
-    public static final int VER = 21;
+    public static final int VER = 22;
 
     public static final class Data {
         public int ver = 0;
@@ -23,11 +23,11 @@ public final class KunefeConfig {
         public int crossThick = 1;
         public boolean crossRedOnTarget = true;
         // el eşyası konumu (0.01 blok birimi), handScale yüzde
-        public boolean handOn = true;
-        public int handX = -6;
-        public int handY = 2;
-        public int handZ = 24;
-        public int handScale = 115;
+        public boolean handOn = false;
+        public int handX = -8;
+        public int handY = -6;
+        public int handZ = 30;
+        public int handScale = 150;
         public boolean fullbright = false;
         // yeni modüller
         public boolean sprintLock = false;
