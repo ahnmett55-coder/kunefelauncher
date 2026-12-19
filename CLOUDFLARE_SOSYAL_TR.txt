@@ -6,12 +6,13 @@ ARKADAS + MESAJLASMA (Cloudflare Worker)
    (D1'i bulamazsan atla: mesajlar calisir ama Worker yeniden baslayinca arkadas/mesaj listesi silinir.)
 3) Launcher'da adres ayni kalir. Baska bir sey yapma.
 
---- v2.2 EK KURULUM ---
-1) worker_sosyal.js'in yeni halini yapıştır, Deploy et.
-2) Worker > Settings > Variables and Secrets > Add: ADMIN_KEY = (sadece senin bildiğin uzun bir şifre). Deploy.
-3) Kalıcılık için D1 bağlı olmalı (binding adı: DB). Bağlı değilse verdiğin kozmetik/emote ve skinler Worker yeniden başlayınca silinir.
-4) Oyunda (op iken): /kunefe anahtar <ADMIN_KEY>  -> bir kere gir.
+--- v2.5 KURULUM (anahtar YOK) ---
+1) worker_sosyal.js'in yeni halini yapistir, Deploy et.
+2) Worker > Settings > Variables > Add: ADMINS = oyun_adin  (birden fazlaysa virgulle: ad1,ad2). Deploy.
+3) ONEMLI: yonetici hesabi launcher'dan en az bir kez oyuna girmis olmali (kimligi boylece kaydolur). Launcher kimligin otomatik gonderilir.
+4) Oyunda (op iken, yonetici hesabiyla):
    /kunefe ver <oyuncu> c4   (kozmetik 4)     /kunefe ver <oyuncu> e5   (emote 5)
    /kunefe al  <oyuncu> c4   (geri al)
-   Ücretli: kozmetik 4-10, emote 4-6. Diğerleri herkese açık.
-Site satın alma sistemin Worker'a istek atabiliyorsa: POST https://kunefe-online.mahmut-ulu-27.workers.dev/admin/grant  gövde: {"key":"ADMIN_KEY","name":"oyuncu","item":"e5"}
+   Ucretli: kozmetik 4-10, emote 5-12. Diger her sey herkese acik.
+5) Konsoldan: sunucu konsolu Worker'a baglanamaz (plugin gerekir). Konsol yerine oyunda op + ADMINS yeterli.
+6) Kalicilik icin D1 (binding adi: DB) bagli olmali.

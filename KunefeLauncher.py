@@ -129,7 +129,7 @@ CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
 UA = "KunefeLauncher/2.4 (python launcher)"
-APP_VERSION = "2.4"
+APP_VERSION = "2.5"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
@@ -3215,6 +3215,11 @@ class App(tk.Tk):
             try:
                 with open(os.path.join(MC_DIR, "kunefe_autojoin.txt"), "w", encoding="utf-8") as f:
                     f.write(f"{host}:{port}")
+                try:
+                    with open(os.path.join(MC_DIR, "kunefe_cloud.txt"), "w", encoding="utf-8") as f:
+                        f.write(f"{name}|{self._cloud_token(name)}")
+                except Exception:
+                    pass
                 lp = os.path.join(MC_DIR, "kunefe_login.txt")
                 pw = (self.cfg.get("pw") or {}).get(name.lower(), "")
                 if pw:

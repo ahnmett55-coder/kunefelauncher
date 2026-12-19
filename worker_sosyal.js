@@ -3,7 +3,7 @@
 const GM = {};
 const CS = {};      // ad -> {c, t}  (kozmetik)
 const SK = {};      // skin id -> base64 png (bellek)
-const PREM_C = [4, 5, 6, 7, 8, 9, 10], PREM_E = [4, 5, 6];
+const PREM_C = [4, 5, 6, 7, 8, 9, 10], PREM_E = [5,6,7,8,9,10,11,12];
 let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {}, own: {} };
 let loaded = false;
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
@@ -99,7 +99,11 @@ export default {
     let b;
     try { b = await req.json(); } catch (e) { return J({ ok: false, err: "json" }, 400); }
     if (u.pathname === "/admin/grant" || u.pathname === "/admin/revoke") {
-      if (!env.ADMIN_KEY || String(b.key || "") !== env.ADMIN_KEY) return J({ ok: false, err: "Yönetici anahtarı yanlış" }, 403);
+      // Yönetici = launcher hesabı (ad+token) ve ADMINS listesinde
+      const an = String(b.admin || "").toLowerCase(), at = String(b.token || "");
+      const list = String(env.ADMINS || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
+      if (!VALID.test(an) || at.length < 16 || !list.includes(an)) return J({ ok: false, err: "Yönetici değilsin" }, 403);
+      if (!S.users[an] || S.users[an] !== await sha(at)) return J({ ok: false, err: "Launcher kimliği uyuşmuyor" }, 403);
       const n = String(b.name || "").toLowerCase(), it = String(b.item || "").toLowerCase();
       if (!VALID.test(n) || !/^[ce]\d{1,2}$/.test(it)) return J({ ok: false, err: "Eşya örn: c4 veya e5" }, 400);
       const arr = S.own[n] || (S.own[n] = []);
