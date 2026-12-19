@@ -105,7 +105,9 @@ export default {
       if (!VALID.test(an) || at.length < 16) return J({ ok: false, err: "Launcher kimliği yok: oyunu KünefeLauncher ile aç" }, 403);
       if (!list.length) return J({ ok: false, err: "Worker'da ADMINS değişkeni tanımlı değil" }, 403);
       if (!list.includes(an)) return J({ ok: false, err: "'" + an + "' ADMINS listesinde yok" }, 403);
-      if (!S.users[an] || S.users[an] !== await sha(at)) return J({ ok: false, err: "Launcher kimliği uyuşmuyor" }, 403);
+      const ah = await sha(at);
+      if (!S.users[an]) S.users[an] = ah;
+      else if (S.users[an] !== ah) return J({ ok: false, err: "Bu ad başka bir launcher'a kayıtlı (kimlik uyuşmuyor)" }, 403);
       const n = String(b.name || "").toLowerCase(), it = String(b.item || "").toLowerCase();
       if (!VALID.test(n) || !/^[ce]\d{1,2}$/.test(it)) return J({ ok: false, err: "Eşya örn: c4 veya e5" }, 400);
       const arr = S.own[n] || (S.own[n] = []);
