@@ -102,7 +102,9 @@ export default {
       // Yönetici = launcher hesabı (ad+token) ve ADMINS listesinde
       const an = String(b.admin || "").toLowerCase(), at = String(b.token || "");
       const list = String(env.ADMINS || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
-      if (!VALID.test(an) || at.length < 16 || !list.includes(an)) return J({ ok: false, err: "Yönetici değilsin" }, 403);
+      if (!VALID.test(an) || at.length < 16) return J({ ok: false, err: "Launcher kimliği yok: oyunu KünefeLauncher ile aç" }, 403);
+      if (!list.length) return J({ ok: false, err: "Worker'da ADMINS değişkeni tanımlı değil" }, 403);
+      if (!list.includes(an)) return J({ ok: false, err: "'" + an + "' ADMINS listesinde yok" }, 403);
       if (!S.users[an] || S.users[an] !== await sha(at)) return J({ ok: false, err: "Launcher kimliği uyuşmuyor" }, 403);
       const n = String(b.name || "").toLowerCase(), it = String(b.item || "").toLowerCase();
       if (!VALID.test(n) || !/^[ce]\d{1,2}$/.test(it)) return J({ ok: false, err: "Eşya örn: c4 veya e5" }, 400);
