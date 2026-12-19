@@ -25,7 +25,15 @@ public final class Cloud {
 
     /** Ücretli eşyalar: "c4" kozmetik 4, "e5" emote 5. Diğerleri herkese açık. */
     public static final int[] PREMIUM_COS = {4, 5, 6, 7, 8, 9, 10};
-    public static final int[] PREMIUM_EMO = {4, 5, 6};
+    public static final int[] PREMIUM_EMO = {5, 6, 7, 8, 9, 10, 11, 12};
+    private static final int[] PRICE_C = {0, 0, 0, 0, 150, 120, 180, 400, 200, 250, 220};
+    private static final int[] PRICE_E = {0, 0, 0, 0, 0, 150, 120, 180, 100, 100, 200, 150, 120};
+
+    /** Site Kredisi cinsinden fiyat; 0 = ücretsiz. */
+    public static int price(String kind, int id) {
+        int[] p = kind.equals("c") ? PRICE_C : PRICE_E;
+        return id >= 0 && id < p.length ? p[id] : 0;
+    }
 
     public static final Set<String> OWN = ConcurrentHashMap.newKeySet();
     public static final Map<String, Integer> COS = new ConcurrentHashMap<>();
@@ -61,6 +69,16 @@ public final class Cloud {
         Thread t = new Thread(r, "kunefe-cloud");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** Launcher'ın yazdığı kunefe_cloud.txt: "ad|token". Yönetici doğrulaması bununla yapılır. */
+    public static String[] identity() {
+        try {
+            java.nio.file.Path f = MinecraftClient.getInstance().runDirectory.toPath().resolve("kunefe_cloud.txt");
+            if (!java.nio.file.Files.exists(f)) return null;
+            String[] a = java.nio.file.Files.readString(f, java.nio.charset.StandardCharsets.UTF_8).trim().split("\\|");
+            return a.length == 2 ? a : null;
+        } catch (Exception e) { return null; }
     }
 
     public static String adminPost(String path, String json) throws Exception {

@@ -62,10 +62,6 @@ public class KunefeMenuClient implements ClientModInitializer {
         } catch (Throwable ignored) {}
     }
 
-    private static java.nio.file.Path adminFile() {
-        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kunefemenu_admin.txt");
-    }
-
     private static void say(String m) {
         MinecraftClient mc = MinecraftClient.getInstance();
         mc.execute(() -> { if (mc.player != null) mc.player.sendMessage(Text.literal("§6[Künefe] §f" + m), false); });
@@ -74,10 +70,11 @@ public class KunefeMenuClient implements ClientModInitializer {
     private static void admin(String path, String player, String item) {
         Cloud.async(() -> {
             try {
-                String key = Files.exists(adminFile()) ? Files.readString(adminFile(), StandardCharsets.UTF_8).trim() : "";
-                if (key.isEmpty()) { say("Önce /kunefe anahtar <anahtar> ile yönetici anahtarını gir."); return; }
+                String[] id = Cloud.identity();
+                if (id == null) { say("Bunun için oyunu KünefeLauncher ile açmalısın."); return; }
                 com.google.gson.JsonObject o = new com.google.gson.JsonObject();
-                o.addProperty("key", key);
+                o.addProperty("admin", id[0]);
+                o.addProperty("token", id[1]);
                 o.addProperty("name", player.toLowerCase(java.util.Locale.ROOT));
                 o.addProperty("item", item);
                 String r = Cloud.adminPost(path, o.toString());
@@ -93,14 +90,6 @@ public class KunefeMenuClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommandManager.literal("kunefe")
                         .requires(src -> src.getPlayer() != null && src.getPlayer().hasPermissionLevel(2))
-                        .then(ClientCommandManager.literal("anahtar")
-                                .then(ClientCommandManager.argument("anahtar", StringArgumentType.word()).executes(c -> {
-                                    try {
-                                        Files.writeString(adminFile(), StringArgumentType.getString(c, "anahtar"), StandardCharsets.UTF_8);
-                                        say("Yönetici anahtarı kaydedildi.");
-                                    } catch (Exception e) { say("Kaydedilemedi."); }
-                                    return 1;
-                                })))
                         .then(ClientCommandManager.literal("ver")
                                 .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
                                         .then(ClientCommandManager.argument("esya", StringArgumentType.word()).executes(c -> {
@@ -114,7 +103,7 @@ public class KunefeMenuClient implements ClientModInitializer {
                                             return 1;
                                         }))))
                         .then(ClientCommandManager.literal("yardim").executes(c -> {
-                            say("/kunefe ver <oyuncu> <c4|e5>  (c=kozmetik, e=emote)  |  /kunefe al <oyuncu> <eşya>  |  /kunefe anahtar <anahtar>");
+                            say("/kunefe ver <oyuncu> <c4|e5>  (c=kozmetik, e=emote)  |  /kunefe al <oyuncu> <eşya>");
                             return 1;
                         }))));
     }

@@ -87,10 +87,13 @@ public class ModulesScreen extends Screen {
                 Items.CLOCK, () -> d.timeMode != 0, v -> d.timeMode = (d.timeMode + 1) % 4));
         mods.add(new Entry("Hava Durumu Değiştirici", () -> "Yağmur ve fırtınayı sadece sende kapatır", Items.WATER_BUCKET, () -> d.clearWeather, v -> d.clearWeather = v));
 
+        mods.add(new Entry("Kristal Ayarları: Patlama", () -> "Kristal patlama partikülleri (kapat: FPS artar)", Items.END_CRYSTAL, () -> d.noCrystalFx, v -> d.noCrystalFx = v));
+        mods.add(new Entry("Kristal Ayarları: Duman", () -> "Kristal patlama dumanını gizler", Items.END_CRYSTAL, () -> d.noCrystalSmoke, v -> d.noCrystalSmoke = v));
+
         perf.add(new Entry("Akıllı Kozmetik FPS", () -> "FPS düşünce model kozmetiklerin çizimini sınırlar", Items.REPEATER, () -> d.cosmeticSmart, v -> d.cosmeticSmart = v));
         for (int i = 1; i < Emotes.NAMES.length; i++) {
             final int idx = i;
-            emo.add(new Entry(Emotes.NAMES[i], () -> Cloud.owns("e", idx) ? Emotes.DESC[idx] : "Kilitli: satın al veya yetkiliden iste",
+            emo.add(new Entry(Emotes.NAMES[i], () -> Cloud.owns("e", idx) ? Emotes.DESC[idx] : "Kilitli • " + Cloud.price("e", idx) + " Site Kredisi",
                     Items.MUSIC_DISC_CAT, () -> false, v -> Emotes.play(MinecraftClient.getInstance(), idx)).locked(() -> !Cloud.owns("e", idx)).action());
         }
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -153,6 +156,10 @@ public class ModulesScreen extends Screen {
     }
 
     private static final int SHOP_H = 128;
+    private static final net.minecraft.util.Identifier[] ICONS = new net.minecraft.util.Identifier[32];
+    static {
+        for (int i = 1; i < ICONS.length; i++) ICONS[i] = net.minecraft.util.Identifier.of("kunefemenu", "textures/icon/c" + i + ".png");
+    }
 
     private int shopCols() {
         return 3;
@@ -178,23 +185,21 @@ public class ModulesScreen extends Screen {
             if (y + SHOP_H < viewTop() || y > viewBottom()) continue;
             boolean hov = mx >= x && mx < x + cw && my >= y && my < y + SHOP_H && my >= viewTop();
             KUi.card(ctx, x, y, cw, SHOP_H, hov);
-            Cosmetics.Spec sp = Cosmetics.spec(i);
-            if (mc.player != null && sp != null) {
-                Cosmetics.forceId = i;
-                Cosmetics.previewFlip = true;
-                try {
-                    net.minecraft.client.gui.screen.ingame.InventoryScreen.drawEntity(ctx, x + 4, y + 4, x + cw - 4, y + SHOP_H - 40,
-                            sp.head ? 52 : 40, 0.0625f, x + cw / 2f - 30, y + 30, mc.player);
-                } catch (Throwable ignored) {
-                }
-                Cosmetics.forceId = 0;
-                Cosmetics.previewFlip = false;
+            try {
+                int is = Math.min(cw - 16, SHOP_H - 52);
+                ctx.getMatrices().push();
+                ctx.getMatrices().translate(x + (cw - is) / 2f, y + 6, 0);
+                float sc = is / 128f;
+                ctx.getMatrices().scale(sc, sc, 1f);
+                ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, ICONS[i], 0, 0, 0f, 0f, 128, 128, 128, 128);
+                ctx.getMatrices().pop();
+            } catch (Throwable ignored) {
             }
             boolean owned = Cloud.owns("c", i);
             boolean on = KunefeConfig.d.cosmetic == i && owned;
             ctx.drawTextWithShadow(this.textRenderer, Text.literal(Cosmetics.NAMES[i]), x + 8, y + SHOP_H - 34, KUi.TEXT);
-            String st = !owned ? "Kilitli" : (on ? "Takılı" : (Cosmetics.free(i) ? "Ücretsiz • Tıkla: tak" : "Sahipsin • Tıkla: tak"));
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal(st), x + 8, y + SHOP_H - 20, !owned ? KUi.RED : (on ? KUi.GREEN : KUi.GOLD));
+            String st = !owned ? Cloud.price("c", i) + " Site Kredisi" : (on ? "Takılı" : (Cosmetics.free(i) ? "Ücretsiz • Tıkla: tak" : "Sahipsin • Tıkla: tak"));
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(st), x + 8, y + SHOP_H - 20, !owned ? KUi.ORANGE : (on ? KUi.GREEN : KUi.GOLD));
         }
     }
 
@@ -224,6 +229,14 @@ public class ModulesScreen extends Screen {
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("v2.2"), 12, 26, KUi.MUTED);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal(TABS[tab]), contentX(), 16, KUi.TEXT);
         ctx.fill(contentX(), 30, this.width - 16, 31, KUi.LINE);
+        if (tab == 1 || tab == 3) {
+            String bt = "Siteden Satın Al: kunefecraft.com.tr";
+            int bw = this.textRenderer.getWidth(bt) + 12;
+            int bx = this.width - 16 - bw;
+            boolean hv = mx >= bx && mx < bx + bw && my >= 10 && my < 26;
+            ctx.fill(bx, 10, bx + bw, 26, hv ? 0xFFFF9140 : KUi.ORANGE);
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(bt), bx + 6, 14, 0xFFFFFFFF);
+        }
 
         ctx.enableScissor(contentX(), viewTop(), this.width - 8, viewBottom());
         if (tab == 4) renderFriends(ctx, mx, my);
@@ -285,6 +298,13 @@ public class ModulesScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
+        if (button == 0 && (tab == 1 || tab == 3) && my >= 10 && my < 26) {
+            int bw = this.textRenderer.getWidth("Siteden Satın Al: kunefecraft.com.tr") + 12;
+            if (mx >= this.width - 16 - bw && mx < this.width - 16) {
+                Util.getOperatingSystem().open(URI.create("https://kunefecraft.com.tr"));
+                return true;
+            }
+        }
         if (button != 0 || mx < contentX() || my < viewTop() || my > viewBottom()) return false;
         if (tab == 4) {
             List<KunefeJoin.Friend> fl = KunefeJoin.friends();

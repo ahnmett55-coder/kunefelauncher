@@ -37,6 +37,8 @@ public final class KunefeConfig {
         public int timeMode = 0;        // 0 kapalı, 1 gündüz, 2 gün batımı, 3 gece
         public int cosmetic = 0;        // Cosmetics.NAMES indeksi
         public boolean cosmeticSmart = true;
+        public boolean noCrystalFx = false;
+        public boolean noCrystalSmoke = false;
     }
 
     public static final int[] CROSS_COLORS = {0xFFFF8C00, 0xFFFFFFFF, 0xFF55FF55, 0xFFFF5555, 0xFF55AAFF, 0xFFFFFF55};

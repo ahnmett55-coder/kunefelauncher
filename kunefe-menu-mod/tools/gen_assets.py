@@ -81,6 +81,52 @@ for c in C:
 img.save(os.path.join(OUT, "textures", "cosmetic.png")) if os.path.isdir(os.path.join(OUT, "textures")) else None
 os.makedirs(os.path.join(OUT, "textures"), exist_ok=True)
 img.save(os.path.join(OUT, "textures", "cosmetic.png"))
+
+# --- kozmetik ikonları (karaktersiz önizleme): kutuların basit 3B izdüşümü
+def rot_mat(rx, ry, rz):
+    rx, ry, rz = map(math.radians, (rx, ry, rz))
+    def mm(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    X = [[1, 0, 0], [0, math.cos(rx), -math.sin(rx)], [0, math.sin(rx), math.cos(rx)]]
+    Y = [[math.cos(ry), 0, math.sin(ry)], [0, 1, 0], [-math.sin(ry), 0, math.cos(ry)]]
+    Z = [[math.cos(rz), -math.sin(rz), 0], [math.sin(rz), math.cos(rz), 0], [0, 0, 1]]
+    return mm(Z, mm(Y, X))
+def app(m, v): return [sum(m[i][k] * v[k] for k in range(3)) for i in range(3)]
+
+def render_icon(c, size=128):
+    SS = 4
+    view = rot_mat(-18, 205 if c["back"] else 28, 0)
+    faces = []
+    for p in c["parts"]:
+        x, y, z, w, h, d = p["x"], p["y"], p["z"], p["w"], p["h"], p["d"]
+        R = rot_mat(*p["rot"])
+        V = [(x + a * w, y + b * h, z + e * d) for a in (0, 1) for b in (0, 1) for e in (0, 1)]
+        W3 = []
+        for v in V:
+            r = app(R, v)
+            r = [r[i] + p["pivot"][i] for i in range(3)]
+            W3.append(app(view, r))
+        idx = lambda a, b, e: a * 4 + b * 2 + e
+        quads = [([idx(0,0,0), idx(0,1,0), idx(0,1,1), idx(0,0,1)], 0.8), ([idx(1,0,0), idx(1,1,0), idx(1,1,1), idx(1,0,1)], 0.8),
+                 ([idx(0,0,0), idx(1,0,0), idx(1,0,1), idx(0,0,1)], 1.2), ([idx(0,1,0), idx(1,1,0), idx(1,1,1), idx(0,1,1)], 0.6),
+                 ([idx(0,0,0), idx(1,0,0), idx(1,1,0), idx(0,1,0)], 0.95), ([idx(0,0,1), idx(1,0,1), idx(1,1,1), idx(0,1,1)], 1.0)]
+        for q, f in quads:
+            pts = [W3[i] for i in q]
+            depth = sum(pt[2] for pt in pts) / 4
+            faces.append((depth, [(pt[0], pt[1]) for pt in pts], shade(p["color"], f)))
+    xs = [pt[0] for _, ps, _ in faces for pt in ps]; ys = [pt[1] for _, ps, _ in faces for pt in ps]
+    minx, maxx, miny, maxy = min(xs), max(xs), min(ys), max(ys)
+    sc = size * SS * 0.78 / max(maxx - minx, maxy - miny, 1e-3)
+    ox = size * SS / 2 - (minx + maxx) / 2 * sc; oy = size * SS / 2 - (miny + maxy) / 2 * sc
+    im = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+    d2 = ImageDraw.Draw(im)
+    for depth, ps, col in sorted(faces, key=lambda t: t[0], reverse=True):
+        d2.polygon([(a * sc + ox, b * sc + oy) for a, b in ps], fill=col, outline=shade("#000000", 1))
+    return im.resize((size, size), Image.LANCZOS)
+
+os.makedirs(os.path.join(OUT, "textures", "icon"), exist_ok=True)
+for i, c in enumerate(C, 1):
+    render_icon(c).save(os.path.join(OUT, "textures", "icon", "c%d.png" % i))
+
 for c in C:
     for p in c["parts"]:
         del p["color"]
