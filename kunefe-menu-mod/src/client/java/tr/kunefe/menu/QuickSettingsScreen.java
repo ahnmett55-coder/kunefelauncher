@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.text.Text;
 
 /** Otomatik ayar: En Hızlı / Ortalama / Gerçekçi. */
-public class QuickSettingsScreen extends Screen {
+public class QuickSettingsScreen extends KScreen {
     private static final String[] NAME = {"EN HIZLI", "ORTALAMA", "GERÇEKÇİ"};
     private static final String[] SUB = {"Yüksek FPS", "İdeal FPS", "Düşük FPS"};
     private static final String[] DESC = {"En akıcı oyun. Yakını gösterir, gölge ve bulut yok.",
@@ -16,7 +16,8 @@ public class QuickSettingsScreen extends Screen {
     private final Screen parent;
 
     public QuickSettingsScreen(Screen parent) {
-        super(Text.literal("Ayarlar"));
+        super("Ayarlar");
+        dw = 460; dh = 210;
         this.parent = parent;
     }
 
@@ -31,13 +32,12 @@ public class QuickSettingsScreen extends Screen {
         } catch (Throwable ignored) {}
     }
 
-    private int pw() { return Math.min(this.width - 20, 460); }
-    private int px() { return (this.width - pw()) / 2; }
-    private int py() { return this.height / 2 - 100; }
+    private int pw() { return Math.min(vw() - 20, 460); }
+    private int px() { return (vw() - pw()) / 2; }
+    private int py() { return vh() / 2 - 100; }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float d) {
-        ctx.fill(0, 0, this.width, this.height, 0xAA000000);
+    protected void draw(DrawContext ctx, int mx, int my, float d) {
         KUi.panel(ctx, px(), py(), pw(), 200);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("AYARLAR"), px() + 14, py() + 12, KUi.TEXT);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("Birini seç, ayarlar senin için yapılır. Anında uygulanır."), px() + 14, py() + 24, KUi.MUTED);
@@ -65,7 +65,7 @@ public class QuickSettingsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int b) {
+    protected boolean click(int mx, int my, int b) {
         int cw = (pw() - 28 - 16) / 3;
         for (int i = 0; i < 3; i++) {
             if (KUi.in(mx, my, px() + 14 + i * (cw + 8), py() + 56, cw, 90)) { apply(i); return true; }
@@ -73,7 +73,7 @@ public class QuickSettingsScreen extends Screen {
         int y2 = py() + 156;
         if (KUi.in(mx, my, px() + 14, y2, 70, 20)) { close(); return true; }
         if (KUi.in(mx, my, px() + pw() - 144, y2, 130, 20)) { this.client.setScreen(new OptionsScreen(this, this.client.options)); return true; }
-        return super.mouseClicked(mx, my, b);
+        return false;
     }
 
     @Override

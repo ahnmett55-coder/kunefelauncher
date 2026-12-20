@@ -123,7 +123,10 @@ public class ModulesScreen extends Screen {
 
     @Override
     protected void init() {
-        int y = 44;
+        int nb = TABS.length + 5;
+        int step = Math.max(14, Math.min(22, (this.height - 44 - 34 - 10) / nb));
+        int bh = step - 2;
+        int y = 40;
         for (int i = 0; i < TABS.length; i++) {
             final int ti = i;
             String label = TABS[i];
@@ -132,18 +135,18 @@ public class ModulesScreen extends Screen {
                 for (Entry e : mods) if (e.get.getAsBoolean()) on++;
                 label += "  " + on + "/" + mods.size();
             }
-            KUi.KButton b = new KUi.KButton(10, y, SIDE_W - 20, 20, Text.literal(label), bt -> { tab = ti; scroll = 0; this.clearAndInit(); });
+            KUi.KButton b = new KUi.KButton(10, y, SIDE_W - 20, bh, Text.literal(label), bt -> { tab = ti; scroll = 0; this.clearAndInit(); });
             b.selected = (tab == i);
             this.addDrawableChild(b);
-            y += 22;
+            y += step;
         }
-        y += 8;
-        this.addDrawableChild(new KUi.KButton(10, y, SIDE_W - 20, 20, Text.literal("Nişangah"), b -> this.client.setScreen(new CrosshairScreen(this))));
-        this.addDrawableChild(new KUi.KButton(10, y + 22, SIDE_W - 20, 20, Text.literal("El Pozisyonu"), b -> this.client.setScreen(new HandScreen(this))));
-        this.addDrawableChild(new KUi.KButton(10, y + 44, SIDE_W - 20, 20, Text.literal("HUD Düzeni"), b -> this.client.setScreen(new HudEditorScreen(this))));
-        this.addDrawableChild(new KUi.KButton(10, y + 66, SIDE_W - 20, 20, Text.literal("Skin Mağazası"), b -> this.client.setScreen(new SkinStoreScreen(this))));
-        this.addDrawableChild(new KUi.KButton(10, y + 88, SIDE_W - 20, 20, Text.literal("KP Kozmetikleri"), b -> this.client.setScreen(new CosmeticsScreen(this))));
-        this.addDrawableChild(new KUi.KButton(10, this.height - 30, SIDE_W - 20, 20, Text.literal("Geri"), b -> this.close()).primary());
+        y += 4;
+        this.addDrawableChild(new KUi.KButton(10, y, SIDE_W - 20, bh, Text.literal("Nişangah"), b -> this.client.setScreen(new CrosshairScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + step, SIDE_W - 20, bh, Text.literal("El Pozisyonu"), b -> this.client.setScreen(new HandScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 2 * step, SIDE_W - 20, bh, Text.literal("HUD Düzeni"), b -> this.client.setScreen(new HudEditorScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 3 * step, SIDE_W - 20, bh, Text.literal("Skin Mağazası"), b -> this.client.setScreen(new SkinStoreScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, y + 4 * step, SIDE_W - 20, bh, Text.literal("KP Kozmetikleri"), b -> this.client.setScreen(new CosmeticsScreen(this))));
+        this.addDrawableChild(new KUi.KButton(10, this.height - 22, SIDE_W - 20, 18, Text.literal("Geri"), b -> this.close()).primary());
     }
 
     private int colW() {

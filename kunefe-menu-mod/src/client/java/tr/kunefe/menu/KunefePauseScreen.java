@@ -12,7 +12,7 @@ import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
 /** Künefe ESC menüsü: üstte oyuncu, büyük "Oyuna Dön", altında kart ızgarası. */
-public class KunefePauseScreen extends Screen {
+public class KunefePauseScreen extends KScreen {
     private static final class Card {
         final String title, sub;
         final Item icon;
@@ -25,7 +25,8 @@ public class KunefePauseScreen extends Screen {
     private int px, py, pw, ph;
 
     public KunefePauseScreen() {
-        super(Text.literal("Künefe Menü"));
+        super("Künefe Menü");
+        dw = 440; dh = 262;
     }
 
     private void go(Screen s) { this.client.setScreen(s); }
@@ -49,10 +50,14 @@ public class KunefePauseScreen extends Screen {
                 }, mc.getResourcePackDir(), Text.literal("Paketler")));
             } catch (Throwable ignored) {}
         }));
-        pw = Math.min(this.width - 20, 440);
+        layout();
+    }
+
+    private void layout() {
+        pw = 440;
         ph = 262;
-        px = (this.width - pw) / 2;
-        py = Math.max(6, (this.height - ph) / 2);
+        px = (vw() - pw) / 2;
+        py = Math.max(2, (vh() - ph) / 2);
         int gx = px + 14, gw = pw - 28;
         int cw = (gw - 16) / 3, ch = 46;
         int y0 = py + 82;
@@ -76,16 +81,11 @@ public class KunefePauseScreen extends Screen {
         return true;
     }
 
-    @Override
-    public void renderBackground(DrawContext ctx, int mx, int my, float d) {
-        ctx.fill(0, 0, this.width, this.height, 0xAA000000);
-    }
-
     private int bottomY() { return py + ph - 30; }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float d) {
-        renderBackground(ctx, mx, my, d);
+    protected void draw(DrawContext ctx, int mx, int my, float d) {
+        layout();
         KUi.panel(ctx, px, py, pw, ph);
         MinecraftClient mc = this.client;
         // başlık: oyuncu
@@ -126,8 +126,8 @@ public class KunefePauseScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (button != 0) return super.mouseClicked(mx, my, button);
+    protected boolean click(int mx, int my, int button) {
+        layout();
         int by = py + 48, gx = px + 14, gw = pw - 28;
         int bw1 = gw * 62 / 100, bw2 = gw - bw1 - 8;
         if (KUi.in(mx, my, gx, by, bw1, 26)) { this.client.setScreen(null); return true; }
@@ -157,6 +157,6 @@ public class KunefePauseScreen extends Screen {
             } catch (Throwable ignored) {}
             return true;
         }
-        return super.mouseClicked(mx, my, button);
+        return false;
     }
 }

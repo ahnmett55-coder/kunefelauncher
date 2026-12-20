@@ -8,20 +8,21 @@ import net.minecraft.util.Util;
 import java.net.URI;
 
 /** VIP / VIP+ / MVIP / KünefeVIP: ayrıcalıklar ve fiyatlar. Satın alma sitede yapılır. */
-public class VipScreen extends Screen {
+public class VipScreen extends KScreen {
     private static final int[] COL = {0, 0xFF55AAFF, 0xFF55DDAA, 0xFFFFB347, 0xFFFF7A1A};
     private final Screen parent;
     private int sel = 1;
     private boolean three;
 
     public VipScreen(Screen parent) {
-        super(Text.literal("VIP"));
+        super("VIP");
+        dw = 520; dh = 280;
         this.parent = parent;
     }
 
-    private int pw() { return Math.min(this.width - 16, 520); }
-    private int px() { return (this.width - pw()) / 2; }
-    private int py() { return Math.max(4, this.height / 2 - 135); }
+    private int pw() { return Math.min(vw() - 16, 520); }
+    private int px() { return (vw() - pw()) / 2; }
+    private int py() { return Math.max(2, (vh() - 270) / 2); }
 
     private static int count(String kind, int max, int tier) {
         int n = 0;
@@ -30,8 +31,7 @@ public class VipScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float d) {
-        ctx.fill(0, 0, this.width, this.height, 0xAA000000);
+    protected void draw(DrawContext ctx, int mx, int my, float d) {
         int x0 = px(), y0 = py(), w = pw();
         KUi.panel(ctx, x0, y0, w, 270);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("VIP"), x0 + 14, y0 + 12, KUi.TEXT);
@@ -81,7 +81,7 @@ public class VipScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int b) {
+    protected boolean click(int mx, int my, int b) {
         int x0 = px(), y0 = py(), w = pw();
         int cw = (w - 28 - 24) / 4;
         for (int t = 1; t <= 4; t++) {
@@ -96,7 +96,7 @@ public class VipScreen extends Screen {
         }
         if (KUi.in(mx, my, x0 + 14, y0 + 242, 110, 18)) { this.client.setScreen(new InviteScreen(this)); return true; }
         if (KUi.in(mx, my, x0 + w - 74, y0 + 242, 60, 18)) { close(); return true; }
-        return super.mouseClicked(mx, my, b);
+        return false;
     }
 
     @Override

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 /** Sunucular: tek tıkla geçiş. */
-public class ServersScreen extends Screen {
+public class ServersScreen extends KScreen {
     private static final String[][] SV = {
             {"KÜNEFECRAFT", "Ana sunucu: hayatta kal, ekonomini kur", "87.232.127.49:25565"},
             {"LOBİ (CRACKED)", "Arkadaşlarınla buluş, giriş /login ile", "87.232.127.49:25567"},
@@ -13,17 +13,17 @@ public class ServersScreen extends Screen {
     private final Screen parent;
 
     public ServersScreen(Screen parent) {
-        super(Text.literal("Sunucular"));
+        super("Sunucular");
+        dw = 420; dh = 170;
         this.parent = parent;
     }
 
-    private int pw() { return Math.min(this.width - 20, 420); }
-    private int px() { return (this.width - pw()) / 2; }
-    private int py() { return this.height / 2 - 80; }
+    private int pw() { return Math.min(vw() - 20, 420); }
+    private int px() { return (vw() - pw()) / 2; }
+    private int py() { return vh() / 2 - 80; }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float d) {
-        ctx.fill(0, 0, this.width, this.height, 0xAA000000);
+    protected void draw(DrawContext ctx, int mx, int my, float d) {
         KUi.panel(ctx, px(), py(), pw(), 160);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("SUNUCULAR"), px() + 14, py() + 12, KUi.TEXT);
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("Tek tıkla geç, hesabın aynı kalır"), px() + 14, py() + 24, KUi.MUTED);
@@ -42,7 +42,7 @@ public class ServersScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int b) {
+    protected boolean click(int mx, int my, int b) {
         for (int i = 0; i < SV.length; i++) {
             if (KUi.in(mx, my, px() + 14, py() + 44 + i * 50, pw() - 28, 42)) {
                 this.client.setScreen(null);
@@ -51,7 +51,7 @@ public class ServersScreen extends Screen {
             }
         }
         if (KUi.in(mx, my, px() + 14, py() + 132, 60, 18)) { close(); return true; }
-        return super.mouseClicked(mx, my, b);
+        return false;
     }
 
     @Override
