@@ -1,0 +1,13 @@
+name: KunefeConsole
+version: 1.0
+main: tr.kunefe.plugin.KunefePlugin
+api-version: '1.21'
+description: Konsoldan ve oyundan KunefeCraft VIP / kozmetik / emote verme
+commands:
+  kunefe:
+    description: Kunefe VIP ve kozmetik yonetimi
+    usage: /kunefe <ver|al|vip> ...
+    permission: kunefe.admin
+permissions:
+  kunefe.admin:
+    default: op

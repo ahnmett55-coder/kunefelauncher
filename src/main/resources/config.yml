@@ -1,0 +1,4 @@
+# Worker adresi
+worker-url: "https://kunefe-online.mahmut-ulu-27.workers.dev"
+# Cloudflare Worker'daki CONSOLE_KEY degiskeniyle AYNI olmali. Kimseyle paylasma.
+key: "BURAYA-CONSOLE_KEY-YAZ"

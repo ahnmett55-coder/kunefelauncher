@@ -1,0 +1,20 @@
+name: Kunefe Console Plugin
+on:
+  push:
+    branches: [plugin-build]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: mvn -B -q package
+      - run: |
+          mkdir -p dist && cp target/KunefeConsole.jar dist/KunefeConsole.jar
+          git config user.name "build"; git config user.email "build@users.noreply.github.com"
+          git add dist/KunefeConsole.jar
+          git commit -m "build: KunefeConsole.jar [skip ci]" || true
+          git push
