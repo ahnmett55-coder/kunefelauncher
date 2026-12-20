@@ -18,7 +18,7 @@ except ImportError:  # Windows dışı (sadece test için)
     winreg = None
 
 APP = "KünefeLauncher"
-VERSION = "2.5"
+VERSION = "2.6"
 EXE = "KunefeLauncher.exe"
 LNK = "KünefeLauncher.lnk"
 INSTALL_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Programs", "KunefeLauncher")
@@ -118,7 +118,7 @@ class Setup(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP} Kurulumu")
-        self.geometry("640x430")
+        self.geometry("720x470")
         self.resizable(False, False)
         self.configure(bg=BG)
         self.logo = None
@@ -134,16 +134,21 @@ class Setup(tk.Tk):
         self.v_launch = tk.BooleanVar(value=True)
         self.installed_exe = None
 
-        left = tk.Frame(self, bg=CARD, width=210)
+        left = tk.Frame(self, bg="#14100c", width=250)
         left.pack(side="left", fill="y")
         left.pack_propagate(False)
+        tk.Frame(left, bg=ACCENT, height=4).pack(fill="x")
         if self.logo:
-            tk.Label(left, image=self.logo, bg=CARD).pack(pady=(60, 10))
+            tk.Label(left, image=self.logo, bg="#14100c").pack(pady=(46, 8))
         else:
-            tk.Label(left, text="🍮", bg=CARD, font=("Segoe UI", 54)).pack(pady=(60, 10))
-        tk.Label(left, text=f"v{VERSION}", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack()
+            tk.Label(left, text="🍮", bg="#14100c", font=("Segoe UI", 54)).pack(pady=(46, 8))
+        tk.Label(left, text="KÜNEFECRAFT", bg="#14100c", fg=ACCENT, font=("Segoe UI", 16, "bold")).pack()
+        tk.Label(left, text="L A U N C H E R", bg="#14100c", fg=MUTED, font=("Segoe UI", 8)).pack(pady=(0, 18))
+        for t in ("⚡  Hızlı ve hafif oyun", "🎁  VIP, kozmetik ve emoteler", "👥  Arkadaşlarına tek tıkla katıl", "🔄  Otomatik güncelleme"):
+            tk.Label(left, text=t, bg="#14100c", fg=FG, font=("Segoe UI", 10), anchor="w").pack(fill="x", padx=30, pady=3)
+        tk.Label(left, text=f"v{VERSION}", bg="#14100c", fg=MUTED, font=("Segoe UI", 9)).pack(side="bottom", pady=14)
 
-        self.right = tk.Frame(self, bg=BG, padx=26, pady=22)
+        self.right = tk.Frame(self, bg=BG, padx=30, pady=26)
         self.right.pack(side="left", fill="both", expand=True)
         self.page_options()
 
@@ -170,7 +175,7 @@ class Setup(tk.Tk):
         r = self.right
         tk.Label(r, text=f"{APP} kurulumuna\nhoş geldin", bg=BG, fg=ACCENT, justify="left",
                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        tk.Label(r, text="KünefeCraft sunucusuna girmek için gereken her şey (Minecraft 1.21.11, Fabric,\n"
+        tk.Label(r, text="KünefeCraft sunucusuna girmek için gereken her şey (Minecraft 1.21.4, Fabric,\n"
                          "Java ve FPS modları) ilk açılışta otomatik indirilir.",
                  bg=BG, fg=MUTED, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(8, 14))
         tk.Label(r, text="Kurulacak yer:", bg=BG, fg=MUTED, font=("Segoe UI", 9)).pack(anchor="w")
@@ -191,8 +196,8 @@ class Setup(tk.Tk):
         tk.Label(self.right, textvariable=self.status, bg=BG, fg=FG, font=("Segoe UI", 10)).pack(anchor="w")
         style = ttk.Style(self)
         style.theme_use("clam")
-        style.configure("K.Horizontal.TProgressbar", troughcolor="#3a3226", background=ACCENT, borderwidth=0)
-        self.pb = ttk.Progressbar(self.right, style="K.Horizontal.TProgressbar", maximum=6, length=360)
+        style.configure("K.Horizontal.TProgressbar", troughcolor="#3a3226", background=ACCENT, borderwidth=0, thickness=14)
+        self.pb = ttk.Progressbar(self.right, style="K.Horizontal.TProgressbar", maximum=6, length=400)
         self.pb.pack(anchor="w", pady=14)
 
     # --- sayfa 3: bitti / hata

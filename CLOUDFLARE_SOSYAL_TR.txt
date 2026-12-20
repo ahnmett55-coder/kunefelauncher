@@ -16,3 +16,11 @@ ARKADAS + MESAJLASMA (Cloudflare Worker)
    Ucretli: kozmetik 4-10, emote 5-12. Diger her sey herkese acik.
 5) Konsoldan: sunucu konsolu Worker'a baglanamaz (plugin gerekir). Konsol yerine oyunda op + ADMINS yeterli.
 6) Kalicilik icin D1 (binding adi: DB) bagli olmali.
+
+--- v2.6 (VIP) ---
+worker_sosyal.js'i yeniden yapistir, Deploy et. Yeni komut (op + ADMINS):
+  /kunefe vip <oyuncu> <seviye 0-4> <gun>     0 kaldirir, 1 VIP, 2 VIP+, 3 MVIP, 4 KunefeVIP
+  ornek: /kunefe vip Ali 2 30   (30 gun VIP+)
+Fiyatlar (menude yazar): VIP 100, VIP+ 150, MVIP 200, KunefeVIP 250 TL/ay; 3 aylik %10 indirimli.
+Ucretsiz VIP: oyuncu baska birinin davet kodunu (oyuncu adi) girerse kodu veren 1 gun VIP kazanir.
+Ayricaliklar (mod icinde): kozmetik/emote seviyeleri, VIP+ ve ustu iz efektleri.

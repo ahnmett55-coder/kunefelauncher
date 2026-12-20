@@ -3,8 +3,12 @@
 const GM = {};
 const CS = {};      // ad -> {c, t}  (kozmetik)
 const SK = {};      // skin id -> base64 png (bellek)
-const PREM_C = [4, 5, 6, 7, 8, 9, 10], PREM_E = [5,6,7,8,9,10,11,12];
-let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {}, own: {} };
+// VIP seviyeleri: 1 VIP, 2 VIP+, 3 MVIP, 4 KünefeVIP. Eşya için gereken seviye:
+const TIER_C = { 4: 1, 5: 1, 6: 1, 11: 1, 12: 1, 13: 1, 7: 2, 8: 2, 14: 2, 15: 2, 9: 3, 10: 3, 16: 3 };
+const TIER_E = { 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 3, 11: 3, 12: 4 };
+function vipTier(n, t) { const v = S.vip[n]; return v && v.exp > t ? v.tier : 0; }
+const PREM_C = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], PREM_E = [5,6,7,8,9,10,11,12];
+let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {}, own: {}, vip: {}, inv: {} };
 let loaded = false;
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
 const VALID = /^\w{1,16}$/;
@@ -16,6 +20,8 @@ async function load(env) {
     const r = await env.DB.prepare("SELECT v FROM st WHERE k='s'").first();
     if (r) S = Object.assign(S, JSON.parse(r.v));
     if (!S.own) S.own = {};
+    if (!S.vip) S.vip = {};
+    if (!S.inv) S.inv = {};
   } catch (e) {}
 }
 async function save(env) {
@@ -78,13 +84,14 @@ export default {
     // --- kozmetik / sahiplik
     if (u.pathname === "/own" && req.method === "GET") {
       const n = (u.searchParams.get("name") || "").toLowerCase();
-      return J({ ok: true, own: VALID.test(n) ? (S.own[n] || []) : [] });
+      const v = VALID.test(n) ? S.vip[n] : null;
+      return J({ ok: true, own: VALID.test(n) ? (S.own[n] || []) : [], tier: vipTier(n, t), exp: v ? v.exp : 0 });
     }
     if (u.pathname === "/cos/set" && req.method === "POST") {
       const n = (u.searchParams.get("name") || "").toLowerCase();
       let c = parseInt(u.searchParams.get("c") || "0", 10) || 0;
       if (!VALID.test(n) || c < 0 || c > 40) return J({ ok: false }, 400);
-      if (PREM_C.includes(c) && !(S.own[n] || []).includes("c" + c)) c = 0;
+      if (PREM_C.includes(c) && !(S.own[n] || []).includes("c" + c) && vipTier(n, t) < (TIER_C[c] || 99)) c = 0;
       if (c > 0) CS[n] = { c, t }; else delete CS[n];
       S.gseen[n] = t; S.seen[n] = t;
       return J({ ok: true, c });
@@ -98,7 +105,7 @@ export default {
     // --- kimlikli uç noktalar
     let b;
     try { b = await req.json(); } catch (e) { return J({ ok: false, err: "json" }, 400); }
-    if (u.pathname === "/admin/grant" || u.pathname === "/admin/revoke") {
+    if (u.pathname === "/admin/grant" || u.pathname === "/admin/revoke" || u.pathname === "/admin/vip") {
       // Yönetici = launcher hesabı (ad+token) ve ADMINS listesinde
       const an = String(b.admin || "").toLowerCase(), at = String(b.token || "");
       const list = String(env.ADMINS || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
@@ -108,6 +115,13 @@ export default {
       const ah = await sha(at);
       if (!S.users[an]) S.users[an] = ah;
       else if (S.users[an] !== ah) return J({ ok: false, err: "Bu ad başka bir launcher'a kayıtlı (kimlik uyuşmuyor)" }, 403);
+      if (u.pathname === "/admin/vip") {
+        const vn = String(b.name || "").toLowerCase(), tier = parseInt(b.tier, 10) || 0, days = parseInt(b.days, 10) || 30;
+        if (!VALID.test(vn) || tier < 0 || tier > 4) return J({ ok: false, err: "tier 0-4" }, 400);
+        if (tier === 0) delete S.vip[vn]; else S.vip[vn] = { tier, exp: t + days * 86400 };
+        await save(env);
+        return J({ ok: true, vip: S.vip[vn] || null });
+      }
       const n = String(b.name || "").toLowerCase(), it = String(b.item || "").toLowerCase();
       if (!VALID.test(n) || !/^[ce]\d{1,2}$/.test(it)) return J({ ok: false, err: "Eşya örn: c4 veya e5" }, 400);
       const arr = S.own[n] || (S.own[n] = []);
@@ -127,7 +141,21 @@ export default {
     const p = u.pathname;
     const isFriend = o => S.friends[fkey(me, o)] === "ok";
     let out = { ok: true };
-    if (p === "/friends") {
+    if (p === "/invite") {
+      mut = true;
+      const code = String(b.code || "").toLowerCase();
+      if (!VALID.test(code) || code === me) return J({ ok: false, err: "Geçersiz davet kodu" }, 400);
+      if (S.inv[me]) return J({ ok: false, err: "Zaten bir davet kodu kullandın" }, 400);
+      if (!S.users[code]) return J({ ok: false, err: "Bu davet kodu bulunamadı" }, 404);
+      S.inv[me] = code;
+      const cur = S.vip[code];
+      const base = cur && cur.exp > t ? cur.exp : t;
+      S.vip[code] = { tier: Math.max(1, cur && cur.exp > t ? cur.tier : 1), exp: base + 86400 };
+      out = { ok: true };
+    } else if (p === "/invites") {
+      mut = false;
+      out = { ok: true, count: Object.values(S.inv).filter(x => x === me).length };
+    } else if (p === "/friends") {
       mut = false;
       const fr = [], inc = [], outg = [];
       for (const [k, v] of Object.entries(S.friends)) {
