@@ -51,6 +51,27 @@ add("Viking Kaskı", "head", [
     P(-6.8, -9, -1, 2.4, 2, 2, "#f1e6c8"), P(-7.8, -11.4, -0.8, 1.6, 3, 1.6, "#f1e6c8"),
     P(4.4, -9, -1, 2.4, 2, 2, "#f1e6c8"), P(6.2, -11.4, -0.8, 1.6, 3, 1.6, "#f1e6c8")])
 
+def wings(name, c1, c2, c3, big=1.0, tilt=30):
+    parts = []
+    for side in (1, -1):
+        for k, (w, col) in enumerate(((11 * big, c1), (9 * big, c2), (7 * big, c3))):
+            piv = (1.5 * side, 2 + 2.5 * k, 2.5)
+            ang = (0, tilt * side, (8 - 6 * k) * side)
+            x0 = 0 if side == 1 else -w
+            parts.append(P(x0, 0, 0, w, 2, 1, col, pivot=piv, rot=ang))
+    add(name, "body", parts, back=True)
+
+add("Bere", "head", [
+    P(-4.4, -10.5, -4.4, 8.8, 2, 8.8, "#2457a6"), P(-4, -12.5, -4, 8, 2.5, 8, "#2f6fd0"), P(-1, -14.5, -1, 2, 2, 2, "#e9e9e9")])
+add("Kovboy Şapkası", "head", [
+    P(-8, -9, -8, 16, 1, 16, "#8a5a24"), P(-4.5, -13, -4.5, 9, 4.5, 9, "#a8702c"), P(-4.6, -10.2, -4.6, 9.2, 1.2, 9.2, "#3a2410"),
+    P(-1, -10.4, -4.8, 2, 1.6, 0.6, "#f2c230")])
+add("Baret", "head", [
+    P(-4.6, -12, -4.6, 9.2, 3.2, 9.2, "#f2c21c"), P(-5.4, -9.4, -5.4, 10.8, 1, 10.8, "#d9a912"), P(-1, -13.4, -4.6, 2, 1.4, 9.2, "#f6d44a")])
+wings("Peri Kanadı", "#ff9ac8", "#f46fae", "#d9468f", 0.9, 28)
+wings("Ejder Kanadı", "#c0222d", "#9a1620", "#5e0d14", 1.25, 36)
+wings("Altın Kanat", "#ffd34d", "#f2b81c", "#c9890e", 1.15, 32)
+
 def shade(hexc, f):
     h = hexc.lstrip("#")
     r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)

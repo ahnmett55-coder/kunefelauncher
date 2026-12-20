@@ -38,6 +38,7 @@ public final class KunefeConfig {
         public int cosmetic = 0;        // Cosmetics.NAMES indeksi
         public boolean cosmeticSmart = true;
         public boolean noCrystalFx = false;
+        public int trail = 0;           // 0 kapalı, 1 alev, 2 kalp, 3 büyü, 4 kıvılcım
         public boolean noCrystalSmoke = false;
     }
 

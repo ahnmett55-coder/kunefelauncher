@@ -26,26 +26,27 @@ public class SplashOverlayMixin {
         try {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (kunefe$tex == null) {
-                NativeImage ni = NativeImage.read(SplashOverlayMixin.class.getResourceAsStream("/assets/kunefemenu/textures/loading.png"));
+                NativeImage ni = NativeImage.read(SplashOverlayMixin.class.getResourceAsStream("/assets/kunefemenu/textures/logo.png"));
                 kunefe$iw = ni.getWidth();
                 kunefe$ih = ni.getHeight();
-                kunefe$tex = Identifier.of("kunefemenu", "dynamic/loading");
+                kunefe$tex = Identifier.of("kunefemenu", "dynamic/logo");
                 mc.getTextureManager().registerTexture(kunefe$tex, new NativeImageBackedTexture(ni));
                 kunefe$start = System.currentTimeMillis();
             }
             int w = ctx.getScaledWindowWidth();
             int h = ctx.getScaledWindowHeight();
             ctx.fill(0, 0, w, h, 0xFF120E0B);
-            float s = Math.min((float) w / kunefe$iw, (float) h / kunefe$ih);
-            int dw = (int) (kunefe$iw * s), dh = (int) (kunefe$ih * s);
-            int ox = (w - dw) / 2, oy = (h - dh) / 2;
-            ctx.drawTexture(RenderLayer::getGuiTextured, kunefe$tex, ox, oy, 0f, 0f, dw, dh, dw, dh);
+            int sz = (int) (Math.min(w, h) * 0.22f);
+            int ox = (w - sz) / 2, oy = (h - sz) / 2 - 8;
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(ox, oy, 0);
+            ctx.getMatrices().scale(sz / (float) kunefe$iw, sz / (float) kunefe$ih, 1f);
+            ctx.drawTexture(RenderLayer::getGuiTextured, kunefe$tex, 0, 0, 0f, 0f, kunefe$iw, kunefe$ih, kunefe$iw, kunefe$ih);
+            ctx.getMatrices().pop();
             float p = 1f - (float) Math.exp(-(System.currentTimeMillis() - kunefe$start) / 6000.0);
-            int bx = ox + (int) (300 * s), bx2 = ox + (int) (1300 * s);
-            int by = oy + (int) (820 * s), by2 = by + Math.max(6, (int) (14 * s));
-            ctx.fill(bx - 2, by - 2, bx2 + 2, by2 + 2, 0xFFFF7A1A);
-            ctx.fill(bx, by, bx2, by2, 0xFF120E0B);
-            ctx.fill(bx, by, bx + (int) ((bx2 - bx) * Math.min(0.97f, p)), by2, 0xFFFF7A1A);
+            int bw = sz, bx = ox, by = oy + sz + 10;
+            ctx.fill(bx, by, bx + bw, by + 3, 0xFF2A211A);
+            ctx.fill(bx, by, bx + (int) (bw * Math.min(0.97f, p)), by + 3, 0xFFFF7A1A);
         } catch (Throwable t) {
             kunefe$failed = true;
         }

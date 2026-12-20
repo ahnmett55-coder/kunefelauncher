@@ -86,10 +86,36 @@ public class KunefeMenuClient implements ClientModInitializer {
         });
     }
 
+    private static void vip(String player, int tier, int days) {
+        Cloud.async(() -> {
+            try {
+                String[] id = Cloud.identity();
+                if (id == null) { say("Bunun için oyunu KünefeLauncher ile açmalısın."); return; }
+                com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                o.addProperty("admin", id[0]);
+                o.addProperty("token", id[1]);
+                o.addProperty("name", player.toLowerCase(java.util.Locale.ROOT));
+                o.addProperty("tier", tier);
+                o.addProperty("days", days);
+                com.google.gson.JsonObject j = com.google.gson.JsonParser.parseString(Cloud.adminPost("/admin/vip", o.toString())).getAsJsonObject();
+                say(j.get("ok").getAsBoolean() ? "VIP tanımlandı: " + player + " seviye " + tier + " / " + days + " gün" : "Hata: " + (j.has("err") ? j.get("err").getAsString() : ""));
+            } catch (Exception e) { say("Buluta ulaşılamadı."); }
+        });
+    }
+
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommandManager.literal("kunefe")
                         .requires(src -> src.getPlayer() != null && src.getPlayer().hasPermissionLevel(2))
+                        .then(ClientCommandManager.literal("vip")
+                                .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
+                                        .then(ClientCommandManager.argument("seviye", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 4))
+                                                .then(ClientCommandManager.argument("gun", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 3650)).executes(c -> {
+                                                    vip(StringArgumentType.getString(c, "oyuncu"),
+                                                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seviye"),
+                                                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "gun"));
+                                                    return 1;
+                                                })))))
                         .then(ClientCommandManager.literal("ver")
                                 .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
                                         .then(ClientCommandManager.argument("esya", StringArgumentType.word()).executes(c -> {
@@ -103,7 +129,7 @@ public class KunefeMenuClient implements ClientModInitializer {
                                             return 1;
                                         }))))
                         .then(ClientCommandManager.literal("yardim").executes(c -> {
-                            say("/kunefe ver <oyuncu> <c4|e5>  (c=kozmetik, e=emote)  |  /kunefe al <oyuncu> <eşya>");
+                            say("/kunefe ver <oyuncu> <c4|e5>  (c=kozmetik, e=emote)  |  /kunefe al <oyuncu> <eşya>  |  /kunefe vip <oyuncu> <0-4> <gün>");
                             return 1;
                         }))));
     }
@@ -129,7 +155,7 @@ public class KunefeMenuClient implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register((ctx, tc) -> HudModules.renderAll(ctx));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            try { HudModules.tick(mc); Presence.tick(mc); Cosmetics.tick(mc); Emotes.tick(mc); Cloud.tick(mc); } catch (Throwable ignored) {}
+            try { HudModules.tick(mc); Presence.tick(mc); Cosmetics.tick(mc); Emotes.tick(mc); Cloud.tick(mc); Effects.tick(mc); } catch (Throwable ignored) {}
             try {
                 if (menuKey != null && menuKey.wasPressed() && mc.currentScreen == null && mc.player != null) {
                     mc.setScreen(new ModulesScreen(null, 0));

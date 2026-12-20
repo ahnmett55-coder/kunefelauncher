@@ -1,55 +1,74 @@
 package tr.kunefe.menu;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
-/** Künefe ESC menüsü. */
+/** Künefe ESC menüsü: üstte oyuncu, büyük "Oyuna Dön", altında kart ızgarası. */
 public class KunefePauseScreen extends Screen {
-    private int px, pw;
+    private static final class Card {
+        final String title, sub;
+        final Item icon;
+        final Runnable run;
+        int x, y, w, h;
+        Card(String t, String s, Item i, Runnable r) { title = t; sub = s; icon = i; run = r; }
+    }
+
+    private final java.util.List<Card> cards = new java.util.ArrayList<>();
+    private int px, py, pw, ph;
 
     public KunefePauseScreen() {
         super(Text.literal("Künefe Menü"));
     }
 
-    private void add(int x, int y, int w, String label, net.minecraft.client.gui.widget.ButtonWidget.PressAction a, int style) {
-        KUi.KButton b = new KUi.KButton(x, y, w, 20, Text.literal(label), a);
-        if (style == 1) b.primary(); else if (style == 2) b.danger();
-        this.addDrawableChild(b);
-    }
+    private void go(Screen s) { this.client.setScreen(s); }
 
     @Override
     protected void init() {
-        pw = 220;
-        int left = Math.max(10, this.width / 2 - 250);
-        int x = left + 14, w = pw - 28;
-        int y = this.height / 2 - 56;
-        add(x, y, w, "Oyuna Dön", b -> this.client.setScreen(null), 1);
-        add(x, y + 24, w, "Künefe Ayarları", b -> this.client.setScreen(new ModulesScreen(this, 0)), 0);
-        add(x, y + 48, w, "Oyun Ayarları", b -> this.client.setScreen(new OptionsScreen(this, this.client.options)), 0);
-        int hw = (w - 4) / 2;
-        add(x, y + 72, hw, "Gelişmeler", b -> {
-            try { this.client.setScreen(new net.minecraft.client.gui.screen.advancement.AdvancementsScreen(this.client.player.networkHandler.getAdvancementHandler())); } catch (Throwable ignored) {}
-        }, 0);
-        add(x + hw + 4, y + 72, hw, "İstatistikler", b -> {
-            try { this.client.setScreen(new net.minecraft.client.gui.screen.StatsScreen(this, this.client.player.getStatHandler())); } catch (Throwable ignored) {}
-        }, 0);
-        add(x, y + 96, hw, "Arkadaşlar", b -> this.client.setScreen(new ModulesScreen(this, 4)), 0);
-        add(x + hw + 4, y + 96, hw, "Kozmetikler", b -> this.client.setScreen(new ModulesScreen(this, 1)), 0);
-        add(x, y + 120, hw, "Skin Mağazası", b -> this.client.setScreen(new SkinStoreScreen(this)), 0);
-        add(x + hw + 4, y + 120, hw, "Emoteler", b -> this.client.setScreen(new ModulesScreen(this, 3)), 0);
-        add(x, y + 154, w, "Bağlantıyı Kes", b -> {
+        cards.clear();
+        MinecraftClient mc = this.client;
+        cards.add(new Card("KOZMETİK", "Şapka, kanat ve efektler", Items.LEATHER_HELMET, () -> go(new ModulesScreen(this, 1))));
+        cards.add(new Card("VIP", "Ayrıcalıklar ve fiyatlar", Items.GOLDEN_HELMET, () -> go(new VipScreen(this))));
+        cards.add(new Card("SUNUCULAR", "Sunucular arasında geç", Items.COMPASS, () -> go(new ServersScreen(this))));
+        cards.add(new Card("ARKADAŞLAR", KunefeJoin.friends().size() + " çevrimiçi", Items.PLAYER_HEAD, () -> go(new ModulesScreen(this, 4))));
+        cards.add(new Card("AYARLAR", "Otomatik FPS ayarı", Items.COMPARATOR, () -> go(new QuickSettingsScreen(this))));
+        cards.add(new Card("EMOTELER", "Dab, Floss, Siuuu ve fazlası", Items.MUSIC_DISC_CAT, () -> go(new ModulesScreen(this, 3))));
+        cards.add(new Card("MODLAR", "Zoom, HUD, nişangah ve fazlası", Items.REDSTONE, () -> go(new ModulesScreen(this, 0))));
+        cards.add(new Card("PAKETLER", "Doku paketlerini aç/kapat", Items.PAINTING, () -> {
             try {
-                this.client.world.disconnect();
-                this.client.disconnect();
-                this.client.setScreen(new MultiplayerScreen(new TitleScreen()));
+                go(new net.minecraft.client.gui.screen.pack.PackScreen(mc.getResourcePackManager(), m -> {
+                    mc.options.refreshResourcePacks(m);
+                    mc.setScreen(this);
+                }, mc.getResourcePackDir(), Text.literal("Paketler")));
             } catch (Throwable ignored) {}
-        }, 2);
-        px = left;
+        }));
+        pw = Math.min(this.width - 20, 440);
+        ph = 262;
+        px = (this.width - pw) / 2;
+        py = Math.max(6, (this.height - ph) / 2);
+        int gx = px + 14, gw = pw - 28;
+        int cw = (gw - 16) / 3, ch = 46;
+        int y0 = py + 82;
+        for (int i = 0; i < 6; i++) {
+            Card c = cards.get(i);
+            c.x = gx + (i % 3) * (cw + 8);
+            c.y = y0 + (i / 3) * (ch + 8);
+            c.w = cw; c.h = ch;
+        }
+        for (int i = 6; i < 8; i++) {
+            Card c = cards.get(i);
+            c.w = (gw - 8) / 2;
+            c.x = gx + (i - 6) * (c.w + 8);
+            c.y = y0 + 2 * (ch + 8);
+            c.h = 36;
+        }
     }
 
     @Override
@@ -59,31 +78,85 @@ public class KunefePauseScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mx, int my, float d) {
-        ctx.fill(0, 0, this.width, this.height, 0x99000000);
+        ctx.fill(0, 0, this.width, this.height, 0xAA000000);
     }
+
+    private int bottomY() { return py + ph - 30; }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
-        int y0 = this.height / 2 - 100;
-        int y1 = this.height / 2 + 100;
-        ctx.fill(px, y0, px + pw, y1, 0xEE15110E);
-        KUi.border(ctx, px, y0, pw, y1 - y0, KUi.LINE);
-        ctx.fill(px, y0, px + pw, y0 + 2, KUi.ORANGE);
-        ctx.getMatrices().push();
-        ctx.getMatrices().scale(2f, 2f, 1f);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("KÜNEFE"), (px + pw / 2) / 2, (y0 + 10) / 2, KUi.GOLD);
-        ctx.getMatrices().pop();
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("C R A F T"), px + pw / 2, y0 + 30, KUi.ORANGE);
-        // sağ panel: oyuncu
-        int rx = px + pw + 14, rw = 200;
-        ctx.fill(rx, y0, rx + rw, y1, 0xEE15110E);
-        KUi.border(ctx, rx, y0, rw, y1 - y0, KUi.LINE);
-        if (this.client != null && this.client.player != null) {
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal(this.client.player.getName().getString()), rx + 8, y0 + 8, KUi.TEXT);
-            String cn = Cosmetics.NAMES[Math.max(0, Math.min(Cosmetics.selected(), Cosmetics.NAMES.length - 1))];
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal("Kozmetik: " + cn), rx + 8, y0 + 20, KUi.MUTED);
-            InventoryScreen.drawEntity(ctx, rx + 4, y0 + 32, rx + rw - 4, y1 - 8, 52, 0.0625f, mx, my, this.client.player);
+        renderBackground(ctx, mx, my, d);
+        KUi.panel(ctx, px, py, pw, ph);
+        MinecraftClient mc = this.client;
+        // başlık: oyuncu
+        String name = mc.player != null ? mc.player.getName().getString() : "Oyuncu";
+        try {
+            if (mc.player != null) net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx, mc.player.getSkinTextures(), px + 14, py + 12, 28);
+        } catch (Throwable ignored) {}
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal(name), px + 50, py + 15, KUi.TEXT);
+        String sv = mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : "Tek oyunculu";
+        int tier = Cloud.tier;
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal("● " + sv + (tier > 0 ? "  •  " + Cloud.TIER_NAMES[tier] : "")), px + 50, py + 28, KUi.GREEN);
+        KUi.tex(ctx, KUi.LOGO, px + pw - 14 - 30, py + 8, 30, 512);
+        // büyük düğmeler
+        int by = py + 48, gx = px + 14, gw = pw - 28;
+        int bw1 = gw * 62 / 100, bw2 = gw - bw1 - 8;
+        KUi.btn(ctx, gx, by, bw1, 26, "▶  OYUNA DÖN", KUi.in(mx, my, gx, by, bw1, 26), 1);
+        KUi.btn(ctx, gx + bw1 + 8, by, bw2, 26, "★ ÜCRETSİZ VIP", KUi.in(mx, my, gx + bw1 + 8, by, bw2, 26), 2);
+        for (Card c : cards) {
+            boolean hov = KUi.in(mx, my, c.x, c.y, c.w, c.h);
+            KUi.card(ctx, c.x, c.y, c.w, c.h, hov);
+            ctx.drawItem(new ItemStack(c.icon), c.x + 8, c.y + (c.h - 16) / 2);
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(c.title), c.x + 30, c.y + c.h / 2 - 9, KUi.TEXT);
+            String sub = c.sub;
+            int mw = c.w - 36;
+            if (this.textRenderer.getWidth(sub) > mw) sub = this.textRenderer.trimToWidth(sub, mw - 6) + "..";
+            ctx.drawTextWithShadow(this.textRenderer, Text.literal(sub), c.x + 30, c.y + c.h / 2 + 2, KUi.MUTED);
         }
-        super.render(ctx, mx, my, d);
+        int y = bottomY();
+        ctx.fill(px + 14, y - 8, px + pw - 14, y - 7, KUi.LINE);
+        int x = px + 14;
+        int[] ws = {86, 96, 70};
+        String[] ls = {"Lobiye Dön", "Oyun Ayarları", "Gelişmeler"};
+        for (int i = 0; i < 3; i++) {
+            KUi.btn(ctx, x, y, ws[i], 20, ls[i], KUi.in(mx, my, x, y, ws[i], 20), 0);
+            x += ws[i] + 6;
+        }
+        KUi.btn(ctx, px + pw - 14 - 90, y, 90, 20, "Bağlantıyı Kes", KUi.in(mx, my, px + pw - 14 - 90, y, 90, 20), 3);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button != 0) return super.mouseClicked(mx, my, button);
+        int by = py + 48, gx = px + 14, gw = pw - 28;
+        int bw1 = gw * 62 / 100, bw2 = gw - bw1 - 8;
+        if (KUi.in(mx, my, gx, by, bw1, 26)) { this.client.setScreen(null); return true; }
+        if (KUi.in(mx, my, gx + bw1 + 8, by, bw2, 26)) { go(new InviteScreen(this)); return true; }
+        for (Card c : cards) {
+            if (KUi.in(mx, my, c.x, c.y, c.w, c.h)) { c.run.run(); return true; }
+        }
+        int y = bottomY();
+        int x = px + 14;
+        int[] ws = {86, 96, 70};
+        for (int i = 0; i < 3; i++) {
+            if (KUi.in(mx, my, x, y, ws[i], 20)) {
+                if (i == 0) KunefeJoin.connect(this.client, "87.232.127.49:25567");
+                else if (i == 1) go(new OptionsScreen(this, this.client.options));
+                else {
+                    try { go(new net.minecraft.client.gui.screen.advancement.AdvancementsScreen(this.client.player.networkHandler.getAdvancementHandler())); } catch (Throwable ignored) {}
+                }
+                return true;
+            }
+            x += ws[i] + 6;
+        }
+        if (KUi.in(mx, my, px + pw - 14 - 90, y, 90, 20)) {
+            try {
+                this.client.world.disconnect();
+                this.client.disconnect();
+                this.client.setScreen(new MultiplayerScreen(new TitleScreen()));
+            } catch (Throwable ignored) {}
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
     }
 }

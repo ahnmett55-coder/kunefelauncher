@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 
 /** Künefe merkezi: kenar menü + kartlı modül listesi. */
 public class ModulesScreen extends Screen {
-    private static final String[] TABS = {"Modüller", "Kozmetikler", "Performans", "Emoteler", "Arkadaşlar"};
+    private static final String[] TABS = {"Modüller", "Kozmetikler", "Performans", "Emoteler", "Arkadaşlar", "Efektler"};
     private static final int SIDE_W = 140;
     private static final int CARD_H = 36;
 
@@ -51,6 +51,8 @@ public class ModulesScreen extends Screen {
     private final List<Entry> cos = new ArrayList<>();
     private final List<Entry> perf = new ArrayList<>();
     private final List<Entry> emo = new ArrayList<>();
+    private final List<Entry> fx = new ArrayList<>();
+    private int shopFilter; // 0 hepsi, 1 şapkalar, 2 kanat/sırt
 
     public ModulesScreen(Screen parent) {
         this(parent, 0);
@@ -93,8 +95,13 @@ public class ModulesScreen extends Screen {
         perf.add(new Entry("Akıllı Kozmetik FPS", () -> "FPS düşünce model kozmetiklerin çizimini sınırlar", Items.REPEATER, () -> d.cosmeticSmart, v -> d.cosmeticSmart = v));
         for (int i = 1; i < Emotes.NAMES.length; i++) {
             final int idx = i;
-            emo.add(new Entry(Emotes.NAMES[i], () -> Cloud.owns("e", idx) ? Emotes.DESC[idx] : "Kilitli • " + Cloud.price("e", idx) + " Site Kredisi",
+            emo.add(new Entry(Emotes.NAMES[i], () -> Cloud.owns("e", idx) ? Emotes.DESC[idx] : "Kilitli • " + Cloud.TIER_NAMES[Math.max(1, Cloud.needTier("e", idx))] + " • " + Cloud.price("e", idx) + " Site Kredisi",
                     Items.MUSIC_DISC_CAT, () -> false, v -> Emotes.play(MinecraftClient.getInstance(), idx)).locked(() -> !Cloud.owns("e", idx)).action());
+        }
+        for (int i = 1; i < Effects.TRAIL.length; i++) {
+            final int idx = i;
+            fx.add(new Entry("İz: " + Effects.TRAIL[i], () -> Cloud.tier >= 2 ? "Yürürken arkanda iz bırakır (sadece sende görünür)" : "Kilitli • VIP+ ve üstü",
+                    Items.BLAZE_POWDER, () -> d.trail == idx, v -> d.trail = v ? idx : 0).locked(() -> Cloud.tier < 2));
         }
         MinecraftClient mc = MinecraftClient.getInstance();
         perf.add(new Entry("FPS Modu", () -> "Parçacık, bulut, gölge ve mesafeyi hafifletir", Items.LIGHTNING_ROD,
@@ -111,7 +118,7 @@ public class ModulesScreen extends Screen {
     }
 
     private List<Entry> list() {
-        return tab == 0 ? mods : tab == 1 ? cos : tab == 3 ? emo : perf;
+        return tab == 0 ? mods : tab == 1 ? cos : tab == 3 ? emo : tab == 5 ? fx : perf;
     }
 
     @Override
@@ -169,19 +176,36 @@ public class ModulesScreen extends Screen {
         return (this.width - contentX() - 16 - 2 * 8) / 3;
     }
 
+    private java.util.List<Integer> shopIds() {
+        java.util.List<Integer> l = new ArrayList<>();
+        for (int i = 1; i < Cosmetics.NAMES.length; i++) {
+            Cosmetics.Spec sp = Cosmetics.spec(i);
+            if (shopFilter == 1 && (sp == null || !sp.head)) continue;
+            if (shopFilter == 2 && (sp == null || sp.head)) continue;
+            l.add(i);
+        }
+        return l;
+    }
+
     private int contentHeight() {
         if (tab == 4) return KunefeJoin.friends().size() * (CARD_H + 6);
-        if (tab == 1) return ((Cosmetics.NAMES.length - 1 + 2) / 3) * (SHOP_H + 8);
+        if (tab == 1) return ((shopIds().size() + 2) / 3) * (SHOP_H + 8) + 26;
         return ((list().size() + 1) / 2) * (CARD_H + 6);
     }
 
     private void renderShop(DrawContext ctx, int mx, int my) {
         MinecraftClient mc = MinecraftClient.getInstance();
         int cw = shopW();
-        int n = Cosmetics.NAMES.length - 1;
-        for (int i = 1; i <= n; i++) {
-            int x = contentX() + ((i - 1) % 3) * (cw + 8);
-            int y = viewTop() + ((i - 1) / 3) * (SHOP_H + 8) - scroll;
+        String[] fl = {"Hepsi", "Şapkalar", "Kanat ve Sırt"};
+        for (int f = 0; f < 3; f++) {
+            int fx0 = contentX() + f * 92, fy0 = viewTop() + 2 - scroll;
+            KUi.btn(ctx, fx0, fy0, 88, 16, fl[f], KUi.in(mx, my, fx0, fy0, 88, 16), shopFilter == f ? 1 : 0);
+        }
+        java.util.List<Integer> ids = shopIds();
+        for (int k = 0; k < ids.size(); k++) {
+            int i = ids.get(k);
+            int x = contentX() + (k % 3) * (cw + 8);
+            int y = viewTop() + 26 + (k / 3) * (SHOP_H + 8) - scroll;
             if (y + SHOP_H < viewTop() || y > viewBottom()) continue;
             boolean hov = mx >= x && mx < x + cw && my >= y && my < y + SHOP_H && my >= viewTop();
             KUi.card(ctx, x, y, cw, SHOP_H, hov);
@@ -198,7 +222,7 @@ public class ModulesScreen extends Screen {
             boolean owned = Cloud.owns("c", i);
             boolean on = KunefeConfig.d.cosmetic == i && owned;
             ctx.drawTextWithShadow(this.textRenderer, Text.literal(Cosmetics.NAMES[i]), x + 8, y + SHOP_H - 34, KUi.TEXT);
-            String st = !owned ? Cloud.price("c", i) + " Site Kredisi" : (on ? "Takılı" : (Cosmetics.free(i) ? "Ücretsiz • Tıkla: tak" : "Sahipsin • Tıkla: tak"));
+            String st = !owned ? Cloud.TIER_NAMES[Math.max(1, Cloud.needTier("c", i))] + " • " + Cloud.price("c", i) + " Site Kredisi" : (on ? "Takılı" : (Cosmetics.free(i) ? "Ücretsiz • Tıkla: tak" : "Sahipsin • Tıkla: tak"));
             ctx.drawTextWithShadow(this.textRenderer, Text.literal(st), x + 8, y + SHOP_H - 20, !owned ? KUi.ORANGE : (on ? KUi.GREEN : KUi.GOLD));
         }
     }
@@ -323,9 +347,14 @@ public class ModulesScreen extends Screen {
         }
         if (tab == 1) {
             int cw = shopW();
-            for (int i = 1; i < Cosmetics.NAMES.length; i++) {
-                int x = contentX() + ((i - 1) % 3) * (cw + 8);
-                int y = viewTop() + ((i - 1) / 3) * (SHOP_H + 8) - scroll;
+            for (int f = 0; f < 3; f++) {
+                if (KUi.in(mx, my, contentX() + f * 92, viewTop() + 2 - scroll, 88, 16)) { shopFilter = f; scroll = 0; return true; }
+            }
+            java.util.List<Integer> ids = shopIds();
+            for (int k = 0; k < ids.size(); k++) {
+                int i = ids.get(k);
+                int x = contentX() + (k % 3) * (cw + 8);
+                int y = viewTop() + 26 + (k / 3) * (SHOP_H + 8) - scroll;
                 if (mx >= x && mx < x + cw && my >= y && my < y + SHOP_H) {
                     if (Cloud.owns("c", i)) {
                         KunefeConfig.d.cosmetic = KunefeConfig.d.cosmetic == i ? 0 : i;

@@ -24,15 +24,30 @@ public final class Cloud {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     /** Ücretli eşyalar: "c4" kozmetik 4, "e5" emote 5. Diğerleri herkese açık. */
-    public static final int[] PREMIUM_COS = {4, 5, 6, 7, 8, 9, 10};
+    public static final int[] PREMIUM_COS = {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
     public static final int[] PREMIUM_EMO = {5, 6, 7, 8, 9, 10, 11, 12};
-    private static final int[] PRICE_C = {0, 0, 0, 0, 150, 120, 180, 400, 200, 250, 220};
+    private static final int[] PRICE_C = {0, 0, 0, 0, 150, 120, 180, 400, 200, 250, 220, 90, 130, 100, 300, 450, 500};
     private static final int[] PRICE_E = {0, 0, 0, 0, 0, 150, 120, 180, 100, 100, 200, 150, 120};
 
     /** Site Kredisi cinsinden fiyat; 0 = ücretsiz. */
     public static int price(String kind, int id) {
         int[] p = kind.equals("c") ? PRICE_C : PRICE_E;
         return id >= 0 && id < p.length ? p[id] : 0;
+    }
+
+    // VIP seviyeleri
+    public static final String[] TIER_NAMES = {"Üyelik yok", "VIP", "VIP+", "MVIP", "KünefeVIP"};
+    public static final int[] TIER_PRICE = {0, 100, 150, 200, 250};
+    // 3 aylık: aylığın %10 indirimli hali
+    public static int price3(int tier) { return (int) Math.round(TIER_PRICE[tier] * 3 * 0.9); }
+    private static final int[] TIER_C = {0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 1, 1, 1, 2, 2, 3};
+    private static final int[] TIER_E = {0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4};
+    public static volatile int tier;
+    public static volatile long tierExp;
+
+    public static int needTier(String kind, int id) {
+        int[] t = kind.equals("c") ? TIER_C : TIER_E;
+        return id >= 0 && id < t.length ? t[id] : 0;
     }
 
     public static final Set<String> OWN = ConcurrentHashMap.newKeySet();
@@ -49,7 +64,7 @@ public final class Cloud {
     }
 
     public static boolean owns(String kind, int id) {
-        return !premium(kind, id) || OWN.contains(kind + id);
+        return !premium(kind, id) || OWN.contains(kind + id) || tier >= Math.max(1, needTier(kind, id));
     }
 
     private static String q(String s) {
@@ -81,6 +96,17 @@ public final class Cloud {
         } catch (Exception e) { return null; }
     }
 
+    /** Kimlikli istek (ad+token launcher dosyasından). */
+    public static String authPost(String path, JsonObject extra) throws Exception {
+        String[] id = identity();
+        if (id == null) throw new IllegalStateException("kimlik");
+        extra.addProperty("name", id[0]);
+        extra.addProperty("token", id[1]);
+        return send("POST", path, extra.toString());
+    }
+
+    public static void refresh() { lastOwn = 0; }
+
     public static String adminPost(String path, String json) throws Exception {
         return send("POST", path, json);
     }
@@ -95,6 +121,8 @@ public final class Cloud {
                 try {
                     JsonObject o = JsonParser.parseString(send("GET", "/own?name=" + q(me), null)).getAsJsonObject();
                     JsonArray a = o.getAsJsonArray("own");
+                    tier = o.has("tier") ? o.get("tier").getAsInt() : 0;
+                    tierExp = o.has("exp") ? o.get("exp").getAsLong() : 0;
                     OWN.clear();
                     if (a != null) for (JsonElement e : a) OWN.add(e.getAsString());
                 } catch (Exception ignored) {}

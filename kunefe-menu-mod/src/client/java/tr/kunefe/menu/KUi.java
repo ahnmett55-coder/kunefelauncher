@@ -21,6 +21,43 @@ public final class KUi {
 
     private KUi() {}
 
+    public static final net.minecraft.util.Identifier LOGO = net.minecraft.util.Identifier.of("kunefemenu", "textures/logo.png");
+
+    public static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    /** Kare dokuyu (texSize x texSize) verilen boyuta ölçekleyerek çizer. */
+    public static void tex(DrawContext c, net.minecraft.util.Identifier id, int x, int y, int size, int texSize) {
+        c.getMatrices().push();
+        c.getMatrices().translate(x, y, 0);
+        float s = size / (float) texSize;
+        c.getMatrices().scale(s, s, 1f);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, id, 0, 0, 0f, 0f, texSize, texSize, texSize, texSize);
+        c.getMatrices().pop();
+    }
+
+    /** Düz düğme: style 0 koyu, 1 turuncu, 2 altın, 3 kırmızı. */
+    public static void btn(DrawContext c, int x, int y, int w, int h, String label, boolean hov, int style) {
+        int fill, line, col = TEXT;
+        switch (style) {
+            case 1: fill = hov ? 0xFFFF9140 : ORANGE; line = 0xFFFFB070; col = 0xFFFFFFFF; break;
+            case 2: fill = hov ? 0xFFF5CF7C : GOLD; line = 0xFFFFE6A8; col = 0xFF2A1A08; break;
+            case 3: fill = hov ? 0xFF4F2321 : 0xFF361A1A; line = 0xFF7E3333; col = 0xFFFF8A84; break;
+            default: fill = hov ? CARD_H : CARD; line = hov ? 0xFF5A4630 : LINE; break;
+        }
+        c.fill(x, y, x + w, y + h, fill);
+        border(c, x, y, w, h, line);
+        MinecraftClient mc = MinecraftClient.getInstance();
+        c.drawCenteredTextWithShadow(mc.textRenderer, Text.literal(label), x + w / 2, y + (h - 8) / 2, col);
+    }
+
+    public static void panel(DrawContext c, int x, int y, int w, int h) {
+        c.fill(x, y, x + w, y + h, 0xF0150F0B);
+        border(c, x, y, w, h, LINE);
+        c.fill(x, y, x + w, y + 2, ORANGE);
+    }
+
     public static void bg(DrawContext c, int w, int h) {
         c.fill(0, 0, w, h, BG);
     }
