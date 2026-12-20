@@ -52,7 +52,11 @@ public class QuickSettingsScreen extends Screen {
             if (vd == VIEW[i]) KUi.border(ctx, x, y, cw, 90, 0xFF55AAFF);
             ctx.drawTextWithShadow(this.textRenderer, Text.literal(NAME[i]), x + 8, y + 8, KUi.TEXT);
             ctx.drawTextWithShadow(this.textRenderer, Text.literal(SUB[i]), x + 8, y + 20, 0xFF55AAFF);
-            ctx.drawTextWrapped(this.textRenderer, net.minecraft.text.StringVisitable.plain(DESC[i]), x + 8, y + 36, cw - 16, KUi.MUTED);
+            int ly = y + 36;
+            for (net.minecraft.text.OrderedText ot : this.textRenderer.wrapLines(Text.literal(DESC[i]), cw - 16)) {
+                ctx.drawTextWithShadow(this.textRenderer, ot, x + 8, ly, KUi.MUTED);
+                ly += 10;
+            }
             ctx.drawTextWithShadow(this.textRenderer, Text.literal("Görüş: " + VIEW[i] + " yığın"), x + 8, y + 76, KUi.GOLD);
         }
         int y2 = py() + 156;
