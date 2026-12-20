@@ -24,3 +24,11 @@ worker_sosyal.js'i yeniden yapistir, Deploy et. Yeni komut (op + ADMINS):
 Fiyatlar (menude yazar): VIP 100, VIP+ 150, MVIP 200, KunefeVIP 250 TL/ay; 3 aylik %10 indirimli.
 Ucretsiz VIP: oyuncu baska birinin davet kodunu (oyuncu adi) girerse kodu veren 1 gun VIP kazanir.
 Ayricaliklar (mod icinde): kozmetik/emote seviyeleri, VIP+ ve ustu iz efektleri.
+
+--- v2.7 KONSOLDAN VERME (eklenti) ---
+1) KunefeConsole.jar dosyasini sunucunun plugins klasorune koy, sunucuyu bir kez baslat.
+2) Cloudflare Worker > Settings > Variables > Add: CONSOLE_KEY = (uzun, sadece senin bildigin bir sifre). Deploy.
+3) plugins/KunefeConsole/config.yml icindeki key satirina AYNI sifreyi yaz. Sunucuyu yeniden baslat (veya /reload confirm).
+4) Konsolda ya da oyunda op iken:
+   kunefe ver Ali c4      kunefe al Ali c4      kunefe vip Ali 2 30
+Sifreyi (CONSOLE_KEY) kimseyle paylasma, GitHub'a yukleme.

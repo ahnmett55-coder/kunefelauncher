@@ -129,7 +129,7 @@ CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
 UA = "KunefeLauncher/2.4 (python launcher)"
-APP_VERSION = "2.6"
+APP_VERSION = "2.7"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
