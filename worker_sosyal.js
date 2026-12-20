@@ -106,15 +106,18 @@ export default {
     let b;
     try { b = await req.json(); } catch (e) { return J({ ok: false, err: "json" }, 400); }
     if (u.pathname === "/admin/grant" || u.pathname === "/admin/revoke" || u.pathname === "/admin/vip") {
-      // Yönetici = launcher hesabı (ad+token) ve ADMINS listesinde
-      const an = String(b.admin || "").toLowerCase(), at = String(b.token || "");
-      const list = String(env.ADMINS || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
-      if (!VALID.test(an) || at.length < 16) return J({ ok: false, err: "Launcher kimliği yok: oyunu KünefeLauncher ile aç" }, 403);
-      if (!list.length) return J({ ok: false, err: "Worker'da ADMINS değişkeni tanımlı değil" }, 403);
-      if (!list.includes(an)) return J({ ok: false, err: "'" + an + "' ADMINS listesinde yok" }, 403);
-      const ah = await sha(at);
-      if (!S.users[an]) S.users[an] = ah;
-      else if (S.users[an] !== ah) return J({ ok: false, err: "Bu ad başka bir launcher'a kayıtlı (kimlik uyuşmuyor)" }, 403);
+      // Yönetici = (1) sunucu konsolu eklentisi: env.CONSOLE_KEY ile, ya da (2) launcher hesabı ADMINS listesinde
+      const ck = String(b.key || "");
+      if (!(env.CONSOLE_KEY && ck && ck === env.CONSOLE_KEY)) {
+        const an = String(b.admin || "").toLowerCase(), at = String(b.token || "");
+        const list = String(env.ADMINS || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
+        if (!VALID.test(an) || at.length < 16) return J({ ok: false, err: "Launcher kimliği yok: oyunu KünefeLauncher ile aç" }, 403);
+        if (!list.length) return J({ ok: false, err: "Worker'da ADMINS değişkeni tanımlı değil" }, 403);
+        if (!list.includes(an)) return J({ ok: false, err: "'" + an + "' ADMINS listesinde yok" }, 403);
+        const ah = await sha(at);
+        if (!S.users[an]) S.users[an] = ah;
+        else if (S.users[an] !== ah) return J({ ok: false, err: "Bu ad başka bir launcher'a kayıtlı (kimlik uyuşmuyor)" }, 403);
+      }
       if (u.pathname === "/admin/vip") {
         const vn = String(b.name || "").toLowerCase(), tier = parseInt(b.tier, 10) || 0, days = parseInt(b.days, 10) || 30;
         if (!VALID.test(vn) || tier < 0 || tier > 4) return J({ ok: false, err: "tier 0-4" }, 400);
@@ -146,7 +149,7 @@ export default {
       const code = String(b.code || "").toLowerCase();
       if (!VALID.test(code) || code === me) return J({ ok: false, err: "Geçersiz davet kodu" }, 400);
       if (S.inv[me]) return J({ ok: false, err: "Zaten bir davet kodu kullandın" }, 400);
-      if (!S.users[code]) return J({ ok: false, err: "Bu davet kodu bulunamadı" }, 404);
+      if (!S.users[code]) return J({ ok: false, err: "Bu kodun sahibi KünefeLauncher ile hiç girmemiş" }, 404);
       S.inv[me] = code;
       const cur = S.vip[code];
       const base = cur && cur.exp > t ? cur.exp : t;
