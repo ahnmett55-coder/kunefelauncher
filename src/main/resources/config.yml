@@ -2,3 +2,15 @@
 worker-url: "https://kunefe-online.mahmut-ulu-27.workers.dev"
 # Cloudflare Worker'daki CONSOLE_KEY degiskeniyle AYNI olmali. Kimseyle paylasma.
 key: "BURAYA-CONSOLE_KEY-YAZ"
+
+# Yeni oyuncu karsilama
+welcome:
+  enabled: true
+  # Konsol komutu (oyuncu degil, konsol calistirir). Kalici istersen: lp user %player% parent set vip
+  console-command: "lp user %player% parent addtemp vip 7d"
+  cloud-vip: true   # Kunefe Menu'deki (kozmetik/emote) VIP seviyesi 1 de 7 gun verilir
+  messages:
+    - "&6&lKunefeCraft'a hos geldin &e%player%&6!"
+    - "&aYeni oyuncu hediyesi: &e7 gunluk VIP &ahesabina tanimlandi!"
+    - "&bDiscord hesabini siteden eslersen &e10000 oyun parasi &bve &e3 Prime Key &bkazanirsin!"
+    - "&7Baglanti: &nhttps://kunefecraft.com.tr/profil"

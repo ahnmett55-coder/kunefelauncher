@@ -13,14 +13,34 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-public class KunefePlugin extends JavaPlugin {
+public class KunefePlugin extends JavaPlugin implements org.bukkit.event.Listener {
     private static final Pattern NAME = Pattern.compile("^\\w{1,16}$");
     private static final Pattern ITEM = Pattern.compile("^[ce]\\d{1,2}$");
+    static { System.setProperty("java.net.preferIPv4Stack", "true"); }
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        getServer().getPluginManager().registerEvents(this, this);
+    }
+
+    /** Yeni oyuncu: konsoldan LuckPerms VIP + bulutta 7 gün VIP + Discord duyurusu. */
+    @org.bukkit.event.EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        org.bukkit.entity.Player p = e.getPlayer();
+        if (p.hasPlayedBefore() || !getConfig().getBoolean("welcome.enabled", true)) return;
+        String name = p.getName();
+        String cmd = getConfig().getString("welcome.console-command", "lp user %player% parent addtemp vip 7d");
+        getServer().getScheduler().runTaskLater(this, () -> {
+            getServer().dispatchCommand(getServer().getConsoleSender(), cmd.replace("%player%", name));
+            for (String line : getConfig().getStringList("welcome.messages"))
+                p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', line.replace("%player%", name)));
+        }, 40L);
+        String key = getConfig().getString("key", "");
+        if (!key.isEmpty() && !key.startsWith("BURAYA") && getConfig().getBoolean("welcome.cloud-vip", true)) {
+            post(getServer().getConsoleSender(), "/admin/vip", "{\"key\":\"" + esc(key) + "\",\"name\":\"" + name.toLowerCase(Locale.ROOT) + "\",\"tier\":1,\"days\":7}");
+        }
     }
 
     private static String esc(String s) {
