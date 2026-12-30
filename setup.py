@@ -18,7 +18,7 @@ except ImportError:  # Windows dışı (sadece test için)
     winreg = None
 
 APP = "KünefeLauncher"
-VERSION = "2.7"
+VERSION = "2.8"
 EXE = "KunefeLauncher.exe"
 LNK = "KünefeLauncher.lnk"
 INSTALL_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Programs", "KunefeLauncher")

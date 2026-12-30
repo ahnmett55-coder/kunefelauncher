@@ -18,6 +18,12 @@ import urllib.error
 import webbrowser
 import uuid as _uuid
 import tkinter as tk
+
+# Sadece IPv4: tüm ağ bağlantıları (güncelleme, bulut, sunucu) IPv4 ile yapılır
+_orig_gai = socket.getaddrinfo
+def _gai4(host, port, family=0, type=0, proto=0, flags=0):
+    return _orig_gai(host, port, socket.AF_INET, type, proto, flags)
+socket.getaddrinfo = _gai4
 from tkinter import ttk, messagebox, filedialog
 
 mll = None  # ağır kütüphane: ilk ihtiyaçta (arka planda) yüklenir
@@ -129,7 +135,7 @@ CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
 UA = "KunefeLauncher/2.4 (python launcher)"
-APP_VERSION = "2.7"
+APP_VERSION = "2.8"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
@@ -1272,6 +1278,13 @@ class App(tk.Tk):
         self.sl_text = cv.create_text(200, 262, anchor="nw", text="", fill="#dfe4ec", font=(FONT, 13), width=680)
         self.btn_prev = CButton(cv, 62, 243, 60, 60, "❮", lambda: self.slide_move(-1), "dark", 16, 30)
         self.btn_next = CButton(cv, 978, 243, 60, 60, "❯", lambda: self.slide_move(1), "dark", 16, 30)
+        # yeni oyuncu / Discord duyurusu (tıklanınca profil sayfası)
+        rrect(cv, 200, 372, 860, 414, 14, fill="#2a1d0c", outline=ACCENT)
+        cv.create_text(530, 385, text="🎁 Yeni oyuncuya 7 günlük VIP hediye!  (sunucuya girince otomatik)", fill=ACCENT_H, font=(FONT, 11, "bold"))
+        dc = cv.create_text(530, 403, text="Discord'unu siteden eşle: 10000 oyun parası + 3 Prime Key  →  kunefecraft.com.tr/profil", fill="#ffe2b0", font=(FONT, 10, "underline"))
+        cv.tag_bind(dc, "<Button-1>", lambda e: webbrowser.open("https://kunefecraft.com.tr/profil"))
+        cv.tag_bind(dc, "<Enter>", lambda e: cv.config(cursor="hand2"))
+        cv.tag_bind(dc, "<Leave>", lambda e: cv.config(cursor=""))
         # bilgi hapları
         pills = [(f"🔒  {DEFAULT_SERVER}", 270), (f"Minecraft {VERSION}  •  Fabric", 250),
                  ("⚡ FPS Modu  •  🎙 Voice Chat  •  🍮 Künefe Menü", 300)]
