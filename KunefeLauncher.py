@@ -19,17 +19,6 @@ import webbrowser
 import uuid as _uuid
 import tkinter as tk
 
-# Sadece IPv4: tüm ağ bağlantıları (güncelleme, bulut, sunucu) IPv4 ile yapılır
-_orig_gai = socket.getaddrinfo
-def _gai4(host, port, family=0, type=0, proto=0, flags=0):
-    try:
-        r = _orig_gai(host, port, socket.AF_INET, type, proto, flags)
-        if r:
-            return r
-    except Exception:
-        pass
-    return _orig_gai(host, port, family, type, proto, flags)
-socket.getaddrinfo = _gai4
 from tkinter import ttk, messagebox, filedialog
 
 mll = None  # ağır kütüphane: ilk ihtiyaçta (arka planda) yüklenir
