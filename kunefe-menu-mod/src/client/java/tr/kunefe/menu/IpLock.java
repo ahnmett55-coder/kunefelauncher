@@ -10,14 +10,14 @@ public final class IpLock {
     private IpLock() {}
 
     public static boolean allowed(String host) {
-        return host != null && IPV4.matcher(host.trim()).matches();
+        return host != null && !host.trim().isEmpty(); // v3.0: sayısal IP kısıtlaması kaldırıldı, alan adı serbest
     }
 
     /** "1.2.3.4:25565" biçiminden sadece adres kısmını alır. */
     public static String hostOf(String address) {
         if (address == null) return "";
         String a = address.trim();
-        if (a.startsWith("[")) return a; // IPv6 biçimi: asla izin verilmez
+        if (a.startsWith("[")) { int e = a.indexOf(']'); return e > 0 ? a.substring(1, e) : a; }
         int i = a.lastIndexOf(':');
         return i > 0 ? a.substring(0, i) : a;
     }
