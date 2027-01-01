@@ -32,6 +32,7 @@ public final class Cloud {
     /** Site Kredisi cinsinden fiyat; 0 = ücretsiz. */
     public static int price(String kind, int id) {
         int[] p = kind.equals("c") ? PRICE_C : PRICE_E;
+        if (kind.equals("c") && id >= p.length) return 90 + (id % 5) * 30;
         return id >= 0 && id < p.length ? p[id] : 0;
     }
 
@@ -47,6 +48,7 @@ public final class Cloud {
 
     public static int needTier(String kind, int id) {
         int[] t = kind.equals("c") ? TIER_C : TIER_E;
+        if (kind.equals("c") && id >= t.length) return 1 + (id % 3);
         return id >= 0 && id < t.length ? t[id] : 0;
     }
 
@@ -58,6 +60,7 @@ public final class Cloud {
     private Cloud() {}
 
     public static boolean premium(String kind, int id) {
+        if (kind.equals("c") && id > 16) return true;
         int[] l = kind.equals("c") ? PREMIUM_COS : PREMIUM_EMO;
         for (int x : l) if (x == id) return true;
         return false;

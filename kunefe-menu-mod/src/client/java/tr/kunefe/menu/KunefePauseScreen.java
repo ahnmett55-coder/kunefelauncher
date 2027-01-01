@@ -94,7 +94,8 @@ public class KunefePauseScreen extends KScreen {
             if (mc.player != null) net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx, mc.player.getSkinTextures(), px + 14, py + 12, 28);
         } catch (Throwable ignored) {}
         ctx.drawTextWithShadow(this.textRenderer, Text.literal(name), px + 50, py + 15, KUi.TEXT);
-        String sv = mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : "Tek oyunculu";
+        String sv = "Tek oyunculu";
+        if (mc.getCurrentServerEntry() != null) sv = mc.getCurrentServerEntry().address.endsWith(":25567") ? "KünefeCraft Lobi" : "KünefeCraft";
         int tier = Cloud.tier;
         ctx.drawTextWithShadow(this.textRenderer, Text.literal("● " + sv + (tier > 0 ? "  •  " + Cloud.TIER_NAMES[tier] : "")), px + 50, py + 28, KUi.GREEN);
         KUi.tex(ctx, KUi.LOGO, px + pw - 14 - 30, py + 8, 30, 512);
