@@ -6,6 +6,8 @@ const SK = {};      // skin id -> base64 png (bellek)
 // VIP seviyeleri: 1 VIP, 2 VIP+, 3 MVIP, 4 KünefeVIP. Eşya için gereken seviye:
 const TIER_C = { 4: 1, 5: 1, 6: 1, 11: 1, 12: 1, 13: 1, 7: 2, 8: 2, 14: 2, 15: 2, 9: 3, 10: 3, 16: 3 };
 const TIER_E = { 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 3, 11: 3, 12: 4 };
+const premC = c => PREM_C.includes(c) || c > 16;
+const tierC = c => TIER_C[c] || (c > 16 ? 1 + (c % 3) : 99);
 function vipTier(n, t) { const v = S.vip[n]; return v && v.exp > t ? v.tier : 0; }
 const PREM_C = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], PREM_E = [5,6,7,8,9,10,11,12];
 let S = { users: {}, friends: {}, msgs: [], nextId: 1, seen: {}, gseen: {}, own: {}, vip: {}, inv: {} };
@@ -91,7 +93,7 @@ export default {
       const n = (u.searchParams.get("name") || "").toLowerCase();
       let c = parseInt(u.searchParams.get("c") || "0", 10) || 0;
       if (!VALID.test(n) || c < 0 || c > 40) return J({ ok: false }, 400);
-      if (PREM_C.includes(c) && !(S.own[n] || []).includes("c" + c) && vipTier(n, t) < (TIER_C[c] || 99)) c = 0;
+      if (premC(c) && !(S.own[n] || []).includes("c" + c) && vipTier(n, t) < tierC(c)) c = 0;
       if (c > 0) CS[n] = { c, t }; else delete CS[n];
       S.gseen[n] = t; S.seen[n] = t;
       return J({ ok: true, c });

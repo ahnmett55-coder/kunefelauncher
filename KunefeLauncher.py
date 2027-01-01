@@ -130,7 +130,7 @@ CFG_FILE = os.path.join(BASE_DIR, "config.json")
 os.makedirs(MC_DIR, exist_ok=True)
 
 UA = "KunefeLauncher/2.4 (python launcher)"
-APP_VERSION = "2.8"
+APP_VERSION = "3.0"
 VERSION = "1.21.4"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
@@ -184,7 +184,7 @@ CARD_HOVER = "#262e3b"
 BORDER = "#323b4b"
 FG = "#f2f4f8"
 MUTED = "#9aa4b5"
-ACCENT = "#f5922a"
+ACCENT = "#f7b731"
 ACCENT_H = "#ffb04f"
 OK = "#3ddc6b"
 BAD = "#e5624f"
@@ -1281,7 +1281,7 @@ class App(tk.Tk):
         cv.tag_bind(dc, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(dc, "<Leave>", lambda e: cv.config(cursor=""))
         # bilgi hapları
-        pills = [(f"🔒  {DEFAULT_SERVER}", 270), (f"Minecraft {VERSION}  •  Fabric", 250),
+        pills = [("🔒  KünefeCraft Sunucusu", 270), (f"Minecraft {VERSION}  •  Fabric", 250),
                  ("⚡ FPS Modu  •  🎙 Voice Chat  •  🍮 Künefe Menü", 300)]
         x = (W - (sum(w for _, w in pills) + 16 * (len(pills) - 1))) // 2
         for text, pw in pills:
