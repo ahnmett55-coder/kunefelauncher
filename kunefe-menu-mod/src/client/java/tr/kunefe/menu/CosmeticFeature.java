@@ -37,7 +37,21 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
             Cosmetics.Spec sp = Cosmetics.spec(Cosmetics.idFor(target));
             if (sp == null) return;
             
-            // TODO: kuyruk tabanlı çizim
+            ModelPart attach = sp.head ? this.getContextModel().head : this.getContextModel().body;
+            matrices.push();
+            attach.applyTransform(matrices);
+            if (Cosmetics.forceId > 0 && Cosmetics.previewFlip && sp.back) {
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f));
+            }
+            final int lt = sp.glow ? 0xF000F0 : light;
+            final Cosmetics.Spec fsp = sp;
+            q.submitCustom(matrices, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(Cosmetics.TEX), (entry, vc) -> {
+                MatrixStack ms = new MatrixStack();
+                ms.peek().getPositionMatrix().set(entry.getPositionMatrix());
+                ms.peek().getNormalMatrix().set(entry.getNormalMatrix());
+                fsp.model.render(ms, vc, lt, OverlayTexture.DEFAULT_UV);
+            });
+            matrices.pop();
 
         } catch (Throwable ignored) {
         }
