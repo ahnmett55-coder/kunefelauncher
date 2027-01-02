@@ -106,7 +106,7 @@ public class KunefeMenuClient implements ClientModInitializer {
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommandManager.literal("kunefe")
-                        .requires(src -> src.getPlayer() != null)
+                        .requires(src -> src.getPlayer() != null && src.getPlayer().getPermissions().hasPermission(new net.minecraft.command.permission.Permission.Level(net.minecraft.command.permission.PermissionLevel.GAMEMASTERS)))
                         .then(ClientCommandManager.literal("vip")
                                 .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
                                         .then(ClientCommandManager.argument("seviye", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 4))
