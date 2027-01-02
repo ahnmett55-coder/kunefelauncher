@@ -175,7 +175,7 @@ class Setup(tk.Tk):
         r = self.right
         tk.Label(r, text=f"{APP} kurulumuna\nhoş geldin", bg=BG, fg=ACCENT, justify="left",
                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        tk.Label(r, text="KünefeCraft sunucusuna girmek için gereken her şey (Minecraft 1.21.4, Fabric,\n"
+        tk.Label(r, text="KünefeCraft sunucusuna girmek için gereken her şey (Minecraft 1.21.11, Fabric,\n"
                          "Java ve FPS modları) ilk açılışta otomatik indirilir.",
                  bg=BG, fg=MUTED, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(8, 14))
         tk.Label(r, text="Kurulacak yer:", bg=BG, fg=MUTED, font=("Segoe UI", 9)).pack(anchor="w")

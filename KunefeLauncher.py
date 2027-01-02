@@ -131,7 +131,7 @@ os.makedirs(MC_DIR, exist_ok=True)
 
 UA = "KunefeLauncher/2.4 (python launcher)"
 APP_VERSION = "3.0"
-VERSION = "1.21.4"  # sabit sürüm
+VERSION = "1.21.11"  # sabit sürüm
 SERVER_NAME = "KünefeCraft"
 DEFAULT_SERVER = "87.232.127.49:25565"   # ana sunucu (otomatik /login sadece lobide: 87.232.127.49:25567)
 # Otomatik kurulan modlar (Modrinth slug)
@@ -142,11 +142,11 @@ BASE_MODS = [
 ]
 SITE_URL = "https://kunefecraft.com.tr"
 # Mojang'a ulaşılamayan ağlar için hazır oyun paketi (GitHub Release; bkz. .github/workflows/game-pack.yml)
-GAME_PACK_URLS = ["https://github.com/ahnmett55-coder/kunefelauncher/releases/download/game-1.21.4/game.zip"]
+GAME_PACK_URLS = ["https://github.com/ahnmett55-coder/kunefelauncher/releases/download/game-1.21.11/game.zip"]
 EXTRA_MODS = []   # ek özel modlar (ad, indirme adresi)
 # Uygulamayla gelen hazır doku paketleri (otomatik kurulur ve etkinleştirilir) ve hazır modlar
 READY_PACKS = []; OLD_PACKS = ["dark_gold_gui.zip", "orange_pvp.zip"]                                   # assets/packs
-LOCAL_MODS = ["showthelyrics-2.1.4-1.21.4.jar", "kunefe-menu.jar"]      # assets/extra_mods
+LOCAL_MODS = ["kunefe-menu.jar"]      # assets/extra_mods
 # TAB logosu: Cloudflare Worker adresi (bkz. CLOUDFLARE_KURULUM_TR.txt)
 PRESENCE_URL = "https://kunefe-online.mahmut-ulu-27.workers.dev"
 SKIN_BASE_URL = "https://kunefe-online.mahmut-ulu-27.workers.dev/skin/"   # skinler Cloudflare Worker'da saklanır
@@ -156,7 +156,7 @@ DEFAULT_SKIN_NAMES = ("steve", "alex", "ari", "efe", "kai", "makena", "noor", "s
 ANNOUNCE_URL = SITE_URL + "/duyurular.json"   # (isteğe bağlı) duyuruları siteden çek
 # Siteden duyuru çekilemezse gösterilecek varsayılan duyurular
 ANNOUNCEMENTS = [
-    {"title": "KünefeCraft'a Hoş Geldin!", "text": "Sunucumuz Minecraft 1.21.4 ile yayında. OYNA'ya basman yeterli: oyun açılınca doğrudan sunucuya bağlanırsın."},
+    {"title": "KünefeCraft'a Hoş Geldin!", "text": "Sunucumuz Minecraft 1.21.11 ile yayında. OYNA'ya basman yeterli: oyun açılınca doğrudan sunucuya bağlanırsın."},
     {"title": "Sesli Sohbet Aktif", "text": "Simple Voice Chat otomatik kurulur. Oyundayken V tuşuyla ses ayarlarını açabilirsin."},
     {"title": "Müzik + Şarkı Sözleri 🎵", "text": "Artık KünefeLauncher ile Spotify, YouTube Music veya Apple Music hesaplarını bağlayarak şarkı sözleri (lyrics) eşliğinde müzik dinleyebilirsin."},
     {"title": "Sadece KünefeLauncher'lılara Özel", "text": "Yalnızca KünefeLauncher kullananların görebildiği kozmetiklere ve oyun içi emote'lara sahip olabilirsin!"},

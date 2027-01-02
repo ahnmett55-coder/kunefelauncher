@@ -22,5 +22,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete game-1.21.4 -y --cleanup-tag 2>$null
-          gh release create game-1.21.4 payload/game.zip --title "Oyun paketi 1.21.4" --notes "KunefeLauncher hazir oyun paketi (Mojang engelli aglar icin)"
+          gh release delete game-1.21.11 -y --cleanup-tag 2>$null
+          gh release create game-1.21.11 payload/game.zip --title "Oyun paketi 1.21.11" --notes "KunefeLauncher hazir oyun paketi (Mojang engelli aglar icin)"
