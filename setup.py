@@ -191,14 +191,19 @@ class Setup(tk.Tk):
     # --- sayfa 2: ilerleme
     def page_progress(self):
         self.clear()
-        tk.Label(self.right, text="Kuruluyor...", bg=BG, fg=ACCENT, font=("Segoe UI", 18, "bold")).pack(anchor="w", pady=(60, 10))
-        self.status = tk.StringVar(value="Hazırlanıyor...")
-        tk.Label(self.right, textvariable=self.status, bg=BG, fg=FG, font=("Segoe UI", 10)).pack(anchor="w")
+        tk.Label(self.right, text="Kuruluyor", bg=BG, fg=FG, font=("Segoe UI", 20, "bold")).pack(anchor="w", pady=(34, 2))
+        tk.Label(self.right, text="Lütfen bekle, birkaç saniye sürer.", bg=BG, fg=MUTED, font=("Segoe UI", 10)).pack(anchor="w")
+        self.pct = tk.Label(self.right, text="%0", bg=BG, fg=ACCENT, font=("Segoe UI", 38, "bold"))
+        self.pct.pack(anchor="w", pady=(20, 0))
         style = ttk.Style(self)
         style.theme_use("clam")
-        style.configure("K.Horizontal.TProgressbar", troughcolor="#3a3226", background=ACCENT, borderwidth=0, thickness=14)
+        style.configure("K.Horizontal.TProgressbar", troughcolor="#2a241b", background=ACCENT, borderwidth=0, thickness=12)
         self.pb = ttk.Progressbar(self.right, style="K.Horizontal.TProgressbar", maximum=6, length=400)
-        self.pb.pack(anchor="w", pady=14)
+        self.pb.pack(anchor="w", pady=(4, 16))
+        self.status = tk.StringVar(value="Hazırlanıyor...")
+        tk.Label(self.right, textvariable=self.status, bg=BG, fg=FG, font=("Segoe UI", 10)).pack(anchor="w")
+        tk.Label(self.right, text="Oyun dosyaları ilk OYNA'da launcher içinden indirilir.", bg=BG, fg=MUTED,
+                 font=("Segoe UI", 9)).pack(anchor="w", pady=(14, 0))
 
     # --- sayfa 3: bitti / hata
     def page_done(self, error=None):
@@ -242,7 +247,7 @@ class Setup(tk.Tk):
         threading.Thread(target=self.install, args=opts, daemon=True).start()
 
     def step(self, n, text):
-        self.after(0, lambda: (self.status.set(text), self.pb.configure(value=n)))
+        self.after(0, lambda: (self.status.set(text), self.pb.configure(value=n), self.pct.config(text="%%%d" % int(n * 100 / 6))))
 
     def install(self, want_desktop, want_start):
         try:

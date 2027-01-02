@@ -991,7 +991,8 @@ class App(tk.Tk):
         super().__init__()
         self.title(APP_NAME)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.geometry(f"{W + SB + RP}x{H}+{max(0, (sw - W - SB - RP) // 2)}+{max(0, (sh - H - 40) // 2)}")
+        self.rp = RP if sw >= W + SB + RP + 10 else 0
+        self.geometry(f"{W + SB + self.rp}x{H}+{max(0, (sw - W - SB - self.rp) // 2)}+{max(0, (sh - H - 40) // 2)}")
         self.resizable(False, False)
         self.configure(bg="#07080b")
         self.cfg = load_cfg()
@@ -1250,8 +1251,9 @@ class App(tk.Tk):
                 self.fp.place_forget()
             else:
                 self.sb.place(x=0, y=0)
-                self.fp.place(x=SB + W, y=0)
-                self._fp_start()
+                if self.rp:
+                    self.fp.place(x=SB + W, y=0)
+                    self._fp_start()
         except Exception:
             pass
 
@@ -1278,7 +1280,7 @@ class App(tk.Tk):
         self.page = name
         if name == "social":
             self.after(100, self._soc_enter)
-        self.pages[name].place(x=SB if name != "login" else (SB + RP) // 2, y=0)
+        self.pages[name].place(x=SB if name != "login" else (SB + self.rp) // 2, y=0)
         self._sb_update(name)
         self.scroller = None
         self.close_acc()
@@ -1377,13 +1379,25 @@ class App(tk.Tk):
         cv.tag_bind(reg, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(reg, "<Leave>", lambda e: cv.config(cursor=""))
         cv.create_text(550, 588, text="Şifre bu bilgisayarda saklanır; oyunda /login otomatik yapılır.", fill=MUTED, font=(FONT, 9))
+        for _i in cv.find_all()[1:]:
+            cv.move(_i, 290, 0)
+        self.cap_x = 0
+        self.cap_off = 290
+        try:
+            self.login_hero = ImageTk.PhotoImage(make_slide(self.hero_pil, 560, 548))
+            hid = cv.create_image(40 - PAD, 66 - PAD, anchor="nw", image=self.login_hero)
+            cv.tag_lower(hid, self.cap_fill)
+            cv.create_text(70, 540, anchor="w", text="KÜNEFECRAFT", fill="#ffffff", font=(FONT, 26, "bold"))
+            cv.create_text(70, 572, anchor="w", text="Giriş yap, arkadaşlarınla oyuna katıl.", fill="#dfe4ec", font=(FONT, 12))
+        except Exception:
+            pass
         self.btn_login_back = CButton(cv, 30, 24, 120, 42, "← Geri", lambda: self.show("home"), "dark", 11, 12)
 
     def _cap_drag(self, e):
         if self.cap_ok:
             return
         cv = self.cv_login
-        x = max(0, min(e.x - 386, 330 - 0))
+        x = max(0, min(e.x - 386 - 290, 330))
         dx = x - self.cap_x
         self.cap_x = x
         cv.move("capk", dx, 0)
@@ -1502,14 +1516,20 @@ class App(tk.Tk):
         cv.tag_bind(dc, "<Button-1>", lambda e: webbrowser.open("https://kunefecraft.com.tr/profil"))
         cv.tag_bind(dc, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(dc, "<Leave>", lambda e: cv.config(cursor=""))
-        # bilgi hapları
-        pills = [("🔒  KünefeCraft Sunucusu", 270), (f"Minecraft {VERSION}  •  Fabric", 250),
-                 ("⚡ FPS Modu  •  🎙 Voice Chat  •  🍮 Künefe Menü", 300)]
-        x = (W - (sum(w for _, w in pills) + 16 * (len(pills) - 1))) // 2
-        for text, pw in pills:
-            rrect(cv, x, 446, x + pw, 482, 16, fill="#121823", outline="#2a3345")
-            cv.create_text(x + pw / 2, 464, text=text, fill="#c9d1de", font=(FONT, 10))
-            x += pw + 16
+        # haber / bilgi kartları
+        cards = [("🏠  KünefeCraft Sunucusu", f"Minecraft {VERSION}  •  Fabric  •  Voice Chat", lambda: self.on_play()),
+                 ("🍮  Künefe Menü", "Kozmetik, emote, VIP ve hızlı ayarlar", lambda: self.show("skin")),
+                 ("🛒  Mağaza", "VIP ve kozmetikler kunefecraft.com.tr", lambda: webbrowser.open(SITE_URL))]
+        cx = 72
+        for ti, su, cmd in cards:
+            rrect(cv, cx, 432, cx + 300, 494, 14, fill="#12151c", outline="#262c38", tags=("nc%d" % cx,))
+            cv.create_rectangle(cx, 446, cx + 3, 480, fill=ACCENT, outline="", tags=("nc%d" % cx,))
+            cv.create_text(cx + 18, 454, anchor="w", text=ti, fill=FG, font=(FONT, 11, "bold"), tags=("nc%d" % cx,))
+            cv.create_text(cx + 18, 477, anchor="w", text=su, fill=MUTED, font=(FONT, 9), tags=("nc%d" % cx,))
+            cv.tag_bind("nc%d" % cx, "<Button-1>", lambda e, c=cmd: c())
+            cv.tag_bind("nc%d" % cx, "<Enter>", lambda e: cv.config(cursor="hand2"))
+            cv.tag_bind("nc%d" % cx, "<Leave>", lambda e: cv.config(cursor=""))
+            cx += 314
         # alt butonlar
         CButton(cv, 72, 528, 150, 56, "👤 Skin", lambda: self.show("skin"), "dark", 12, 14)
         CButton(cv, 236, 528, 150, 56, "⚙ Ayarlar", lambda: self.show("settings"), "dark", 12, 14)
@@ -2280,11 +2300,33 @@ class App(tk.Tk):
     def _build_settings(self):
         cv = self.new_page("settings")
         self.cv_set = cv
-        cv.create_text(550, 46, text="AYARLAR", fill=FG, font=(FONT, 20, "bold"))
-        self.panel(cv, 90, 80, 920, 520, flat=True)
+        cv.create_text(90, 46, anchor="w", text="Ayarlar", fill=FG, font=(FONT, 22, "bold"))
+        self.panel(cv, 90, 150, 920, 450, flat=True)
+        self.set_tabs = {}
+        tabs = [("game", "Oyun"), ("look", "Görünüm"), ("sound", "Ses"), ("about", "Hakkında")]
+        tx = 90
+        for key, lab in tabs:
+            t = cv.create_text(tx, 110, anchor="w", text=lab, fill=MUTED, font=(FONT, 13, "bold"), tags=("stab_" + key,))
+            bb = cv.bbox(t)
+            ln = cv.create_rectangle(bb[0], 128, bb[2], 131, fill=ACCENT, outline="", state="hidden")
+            self.set_tabs[key] = (t, ln)
+            cv.tag_bind("stab_" + key, "<Button-1>", lambda e, k=key: self._set_tab(k))
+            cv.tag_bind("stab_" + key, "<Enter>", lambda e: cv.config(cursor="hand2"))
+            cv.tag_bind("stab_" + key, "<Leave>", lambda e: cv.config(cursor=""))
+            tx = bb[2] + 36
+
+        def group(key):
+            return len(cv.find_all()), key
+
+        def seal(g):
+            n0, key = g
+            for i in cv.find_all()[n0:]:
+                cv.addtag_withtag("sg_" + key, i)
+
         x = 130
-        cv.create_text(x, 116, anchor="w", text="Bellek (RAM)", fill=FG, font=(FONT, 14, "bold"))
-        cv.create_text(x, 144, anchor="w", text="Minecraft için ayrılacak belleği seç. Çok düşük RAM takılmaya neden olabilir.",
+        g = group("game")
+        cv.create_text(x, 186, anchor="w", text="Bellek (RAM)", fill=FG, font=(FONT, 14, "bold"))
+        cv.create_text(x, 214, anchor="w", text="Minecraft için ayrılacak belleği seç. Çok düşük RAM takılmaya neden olabilir.",
                        fill=MUTED, font=(FONT, 10))
         self.max_ram = max(2048, min(16384, (total_ram_mb() - 2048) // 256 * 256))
         self.ram_var = tk.IntVar(value=4096)
@@ -2292,29 +2334,61 @@ class App(tk.Tk):
                               variable=self.ram_var, bg=CARD, troughcolor="#2f394a", activebackground=ACCENT_H,
                               highlightthickness=0, bd=0, sliderrelief="flat", sliderlength=26, width=10,
                               fg=FG, cursor="hand2")
-        cv.create_window(x, 190, window=self.scale, anchor="w", width=700, height=30)
+        cv.create_window(x, 260, window=self.scale, anchor="w", width=700, height=30)
         self.e_ram = tk.Entry(cv, textvariable=self.ram_var, bg="#232b3a", fg=FG, insertbackground=FG, relief="flat",
                               font=(FONT, 13), justify="center", highlightthickness=2, highlightbackground=BORDER,
                               highlightcolor=ACCENT)
-        cv.create_window(870, 190, window=self.e_ram, width=110, height=40)
-        cv.create_text(930, 190, anchor="w", text="MB", fill=MUTED, font=(FONT, 11))
-        cv.create_line(x, 232, 970, 232, fill="#2a3342")
-        cv.create_text(x, 262, anchor="w", text="Grafik", fill=FG, font=(FONT, 14, "bold"))
-        cv.create_text(x, 296, anchor="w", text="Düşük Grafik", fill=FG, font=(FONT, 12))
-        cv.create_text(x, 318, anchor="w", text="Görüntü mesafesi ve efektleri kısar; zayıf bilgisayarlarda FPS'i artırır.",
+        cv.create_window(870, 260, window=self.e_ram, width=110, height=40)
+        cv.create_text(930, 260, anchor="w", text="MB", fill=MUTED, font=(FONT, 11))
+        cv.create_line(x, 310, 970, 310, fill="#2a3342")
+        cv.create_text(x, 340, anchor="w", text="Dosyalar", fill=FG, font=(FONT, 14, "bold"))
+        cv.create_text(x, 366, anchor="w", text="Oyun dili Türkçe, sunucu KünefeCraft olarak sabittir.", fill=MUTED, font=(FONT, 10))
+        CButton(cv, x, 394, 230, 50, "Mod Klasörünü Aç", lambda: self.open_folder("mods"), "dark", 11, 12)
+        CButton(cv, x + 245, 394, 230, 50, "Oyun Klasörünü Aç", self.open_folder, "dark", 11, 12)
+        CButton(cv, x + 490, 394, 230, 50, "Dosyaları Onar", self.repair, "dark", 11, 12)
+        seal(g)
+
+        g = group("look")
+        cv.create_text(x, 186, anchor="w", text="Grafik", fill=FG, font=(FONT, 14, "bold"))
+        cv.create_text(x, 230, anchor="w", text="Düşük Grafik", fill=FG, font=(FONT, 12))
+        cv.create_text(x, 254, anchor="w", text="Görüntü mesafesi ve efektleri kısar; zayıf bilgisayarlarda FPS'i artırır.",
                        fill=MUTED, font=(FONT, 10))
         self.tg_low = Toggle(cv, bool(self.cfg.get("low_gfx")), lambda v: None)
-        cv.create_window(940, 306, window=self.tg_low)
-        cv.create_line(x, 352, 970, 352, fill="#2a3342")
-        cv.create_text(x, 382, anchor="w", text="Oyun", fill=FG, font=(FONT, 14, "bold"))
-        cv.create_text(x, 408, anchor="w", text="Oyun dili Türkçe, sunucu KünefeCraft olarak sabittir.", fill=MUTED, font=(FONT, 10))
-        CButton(cv, x, 436, 230, 50, "Mod Klasörünü Aç", lambda: self.open_folder("mods"), "dark", 11, 12)
-        CButton(cv, x + 245, 436, 230, 50, "Oyun Klasörünü Aç", self.open_folder, "dark", 11, 12)
-        CButton(cv, x + 490, 436, 230, 50, "Dosyaları Onar", self.repair, "dark", 11, 12)
-        cv.create_text(970, 492, anchor="e", text=f"KünefeLauncher v{APP_VERSION}  •  Minecraft {VERSION}  •  Fabric", fill="#5b6475", font=(FONT, 9))
-        self.set_msg = cv.create_text(550, 520, text="", fill=OK, font=(FONT, 11))
-        CButton(cv, 130, 530, 130, 50, "Geri", lambda: self.show("home"), "dark", 12, 12)
-        CButton(cv, 840, 530, 130, 50, "Kaydet", self.save_settings, "primary", 12, 12)
+        cv.create_window(940, 242, window=self.tg_low)
+        cv.create_line(x, 290, 970, 290, fill="#2a3342")
+        cv.create_text(x, 324, anchor="w", text="Tema", fill=FG, font=(FONT, 12))
+        cv.create_text(x, 348, anchor="w", text="Koyu tema + sarı vurgu (KünefeCraft).", fill=MUTED, font=(FONT, 10))
+        seal(g)
+
+        g = group("sound")
+        cv.create_text(x, 186, anchor="w", text="Ses", fill=FG, font=(FONT, 14, "bold"))
+        cv.create_text(x, 222, anchor="w", text="Yakın ses sohbeti (Simple Voice Chat) otomatik kurulur.", fill=FG, font=(FONT, 11))
+        cv.create_text(x, 248, anchor="w", text="Mikrofon, ses seviyesi ve tuşlar oyun içinde: V tuşu → Voice Chat ayarları.",
+                       fill=MUTED, font=(FONT, 10))
+        cv.create_text(x, 290, anchor="w", text="Oyun sesleri için Minecraft > Seçenekler > Ses Ayarları menüsünü kullan.",
+                       fill=MUTED, font=(FONT, 10))
+        seal(g)
+
+        g = group("about")
+        cv.create_text(x, 186, anchor="w", text="KünefeLauncher", fill=FG, font=(FONT, 16, "bold"))
+        cv.create_text(x, 220, anchor="w", text=f"Sürüm {APP_VERSION}   •   Minecraft {VERSION}   •   Fabric", fill=MUTED, font=(FONT, 11))
+        cv.create_text(x, 256, anchor="w", text="KünefeCraft sunucusuna özel hafif, hızlı ve Türkçe launcher.", fill=FG, font=(FONT, 11))
+        CButton(cv, x, 300, 230, 50, "Web Sitesi", lambda: webbrowser.open(SITE_URL), "dark", 11, 12)
+        CButton(cv, x + 245, 300, 230, 50, "Profilim", lambda: webbrowser.open(SITE_URL + "/profil"), "dark", 11, 12)
+        seal(g)
+
+        self.set_msg = cv.create_text(550, 572, text="", fill=OK, font=(FONT, 11))
+        CButton(cv, 130, 540, 130, 50, "Geri", lambda: self.show("home"), "dark", 12, 12)
+        CButton(cv, 840, 540, 130, 50, "Kaydet", self.save_settings, "primary", 12, 12)
+        self._set_tab("game")
+
+    def _set_tab(self, k):
+        cv = self.cv_set
+        for key, (t, ln) in self.set_tabs.items():
+            on = key == k
+            cv.itemconfigure(t, fill=FG if on else MUTED)
+            cv.itemconfigure(ln, state="normal" if on else "hidden")
+            cv.itemconfigure("sg_" + key, state="normal" if on else "hidden")
 
     def _load_settings_values(self):
         mb = self.cfg.get("ram_mb") or int(self.cfg.get("ram", 4)) * 1024
