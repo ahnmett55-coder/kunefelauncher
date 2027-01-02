@@ -54,7 +54,7 @@ jobs:
           ./gradlew build --no-daemon
 
       - name: API dokumu
-        if: steps.derle.outcome == 'failure'
+        if: always()
         continue-on-error: true
         run: |
           J=$(find ~/.gradle -name "minecraft-clientonly-1.21*.jar" -o -name "minecraft-common-1.21*.jar")
