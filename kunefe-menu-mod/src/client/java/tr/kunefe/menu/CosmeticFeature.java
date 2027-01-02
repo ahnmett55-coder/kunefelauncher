@@ -21,7 +21,7 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider vcp, int light, PlayerEntityRenderState st,
+    public void render(MatrixStack matrices, net.minecraft.client.render.command.OrderedRenderCommandQueue q, int light, PlayerEntityRenderState st,
                        float limbAngle, float limbDistance) {
         try {
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -36,15 +36,9 @@ public class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderState, Pl
             if (target == null || target.isInvisible()) return;
             Cosmetics.Spec sp = Cosmetics.spec(Cosmetics.idFor(target));
             if (sp == null) return;
-            ModelPart attach = sp.head ? this.getContextModel().head : this.getContextModel().body;
-            matrices.push();
-            attach.rotate(matrices);
-            if (Cosmetics.forceId > 0 && Cosmetics.previewFlip && sp.back) {
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f));
-            }
-            VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(Cosmetics.TEX));
-            sp.model.render(matrices, vc, sp.glow ? 0xF000F0 : light, OverlayTexture.DEFAULT_UV);
-            matrices.pop();
+            
+            // TODO: kuyruk tabanlı çizim
+
         } catch (Throwable ignored) {
         }
     }

@@ -20,7 +20,7 @@ public final class Presence {
 
     /** Logo (özel yazı tipindeki  karakteri) + boşluk. */
     public static MutableText logo() {
-        return Text.literal(" ").setStyle(Style.EMPTY.withFont(Identifier.of("kunefemenu", "logo")));
+        return Text.literal(" ").setStyle(Style.EMPTY.withFont(new net.minecraft.text.StyleSpriteSource.Font(Identifier.of("kunefemenu", "logo"))));
     }
 
     public static boolean isLauncher(String name) {
