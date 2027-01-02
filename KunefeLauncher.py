@@ -190,6 +190,7 @@ OK = "#3ddc6b"
 BAD = "#e5624f"
 BTN2 = "#262e3b"
 SB = 76   # sol kenar çubuğu genişliği
+RP = 250  # sağ arkadaş paneli genişliği
 
 
 
@@ -990,7 +991,7 @@ class App(tk.Tk):
         super().__init__()
         self.title(APP_NAME)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.geometry(f"{W + SB}x{H}+{max(0, (sw - W - SB) // 2)}+{max(0, (sh - H - 40) // 2)}")
+        self.geometry(f"{W + SB + RP}x{H}+{max(0, (sw - W - SB - RP) // 2)}+{max(0, (sh - H - 40) // 2)}")
         self.resizable(False, False)
         self.configure(bg="#07080b")
         self.cfg = load_cfg()
@@ -1059,6 +1060,7 @@ class App(tk.Tk):
         self.bind_all("<MouseWheel>", lambda e: self.scroller.wheel(e) if self.scroller else None)
 
         self._build_sidebar()
+        self._build_friend_panel()
         self._build_home()
         if self.user:
             self.show("home")
@@ -1096,25 +1098,145 @@ class App(tk.Tk):
             pass
         sb.create_line(14, 72, SB - 14, 72, fill="#1d222c")
         items = [("home", "\u2302", "Ana sayfa"), ("skin", "\U0001F455", "Gardırop"), ("social", "\U0001F465", "Arkadaşlar"),
-                 ("mods", "\U0001F9E9", "Modlar"), ("store", "\U0001F6D2", "Mağaza"), ("settings", "\u2699", "Ayarlar")]
+                 ("mods", "\U0001F9E9", "Modlar"), ("store", "\U0001F6D2", "Mağaza"),
+                 ("shots", "\U0001F5BC", "Galeri"), ("logs", "\U0001F4DC", "Loglar"), ("help", "\U0001F4AC", "Destek"), ("settings", "\u2699", "Ayarlar")]
         y = 88
         for name, ic, lab in items:
             tag = "sb_" + name
-            bgr = sb.create_rectangle(8, y, SB - 8, y + 58, fill="#08090c", outline="", tags=(tag,))
-            bar = sb.create_rectangle(0, y + 10, 3, y + 48, fill=ACCENT, outline="", state="hidden", tags=(tag,))
-            sb.create_text(SB // 2, y + 22, text=ic, fill=MUTED, font=("Segoe UI Emoji", 16), tags=(tag,))
-            tx = sb.create_text(SB // 2, y + 45, text=lab, fill=MUTED, font=(FONT, 7), tags=(tag,))
+            bgr = sb.create_rectangle(8, y, SB - 8, y + 52, fill="#08090c", outline="", tags=(tag,))
+            bar = sb.create_rectangle(0, y + 8, 3, y + 44, fill=ACCENT, outline="", state="hidden", tags=(tag,))
+            sb.create_text(SB // 2, y + 19, text=ic, fill=MUTED, font=("Segoe UI Emoji", 14), tags=(tag,))
+            tx = sb.create_text(SB // 2, y + 40, text=lab, fill=MUTED, font=(FONT, 7), tags=(tag,))
             sb.tag_bind(tag, "<Button-1>", lambda e, n=name: self._sb_go(n))
             sb.tag_bind(tag, "<Enter>", lambda e, b=bgr: sb.itemconfigure(b, fill="#141821"))
             sb.tag_bind(tag, "<Leave>", lambda e, b=bgr, n=name: sb.itemconfigure(b, fill="#141821" if self.page == n else "#08090c"))
             self.sb_items.append((name, bgr, bar, tx, tag))
-            y += 64
+            y += 57
         sb.create_text(SB // 2, H - 16, text="v" + APP_VERSION, fill="#4a5262", font=(FONT, 8))
 
+    # ---- sağ arkadaş paneli (her sayfada)
+    def _build_friend_panel(self):
+        BGP = "#0d0f14"
+        fp = tk.Frame(self, width=RP, height=H, bg=BGP)
+        fp.pack_propagate(False)
+        self.fp = fp
+        self.fp_tab = "friends"
+        self.fp_poll = False
+        self.fp_data = {"friends": [], "incoming": []}
+        tk.Frame(fp, bg="#1d222c", width=1).pack(side="left", fill="y")
+        body = tk.Frame(fp, bg=BGP)
+        body.pack(side="left", fill="both", expand=True, padx=14, pady=14)
+        tk.Label(body, text="Sosyal", bg=BGP, fg=FG, font=(FONT, 15, "bold")).pack(anchor="w")
+        tabs = tk.Frame(body, bg=BGP)
+        tabs.pack(fill="x", pady=(10, 8))
+        self.fp_tabs = {}
+        for key, lab in (("friends", "Arkadaşlar"), ("incoming", "İstekler")):
+            t = tk.Label(tabs, text=lab, bg=BGP, fg=MUTED, font=(FONT, 10, "bold"), cursor="hand2", padx=2)
+            t.pack(side="left", padx=(0, 16))
+            t.bind("<Button-1>", lambda e, k=key: self._fp_set_tab(k))
+            self.fp_tabs[key] = t
+        self.fp_lb = tk.Listbox(body, bg="#12151c", fg=FG, bd=0, highlightthickness=0, activestyle="none",
+                                selectbackground="#1e232e", selectforeground=ACCENT, font=(FONT, 10), relief="flat")
+        self.fp_lb.pack(fill="both", expand=True)
+        self.fp_lb.bind("<Double-Button-1>", self._fp_dbl)
+        self.fp_hint = tk.Label(body, text="", bg=BGP, fg=MUTED, font=(FONT, 8), wraplength=RP - 40, justify="left")
+        self.fp_hint.pack(anchor="w", pady=(6, 4))
+        row = tk.Frame(body, bg=BGP)
+        row.pack(fill="x")
+        self.fp_e = tk.Entry(row, bg="#12151c", fg=FG, insertbackground=FG, bd=0, highlightthickness=1,
+                             highlightbackground="#262c38", highlightcolor=ACCENT, font=(FONT, 10))
+        self.fp_e.pack(side="left", fill="x", expand=True, ipady=6)
+        self.fp_e.bind("<Return>", lambda e: self._fp_add())
+        tk.Label(row, text="＋", bg=ACCENT, fg="#1b1712", font=(FONT, 12, "bold"), width=3, cursor="hand2").pack(side="left", padx=(6, 0), ipady=2)
+        row.winfo_children()[-1].bind("<Button-1>", lambda e: self._fp_add())
+        tk.Label(body, text="Oyuncu adı ekle", bg=BGP, fg="#5b6475", font=(FONT, 8)).pack(anchor="w", pady=(2, 8))
+        st = tk.Label(body, text="Mesajlaşma ve Arkadaşına Katıl", bg="#12151c", fg=ACCENT, font=(FONT, 9, "bold"), cursor="hand2", pady=9)
+        st.pack(fill="x")
+        st.bind("<Button-1>", lambda e: self.open_social())
+        self._fp_set_tab("friends")
+
+    def _fp_set_tab(self, k):
+        self.fp_tab = k
+        for key, t in self.fp_tabs.items():
+            t.config(fg=ACCENT if key == k else MUTED)
+        self._fp_render()
+
+    def _fp_render(self):
+        lb = self.fp_lb
+        lb.delete(0, "end")
+        if self.fp_tab == "friends":
+            fr = sorted(self.fp_data["friends"], key=lambda f: not f.get("online"))
+            self.fp_names = [f["name"] for f in fr]
+            for f in fr:
+                lb.insert("end", f"  {'●' if f.get('online') else '○'}  {f['name']}" + (f"  · {f['game']}" if f.get("game") else ""))
+                lb.itemconfig("end", fg=OK if f.get("online") else "#6b7385")
+            self.fp_hint.config(text="" if fr else "Henüz arkadaşın yok. Aşağıdan oyuncu adı ekle.")
+        else:
+            self.fp_names = list(self.fp_data["incoming"])
+            for n in self.fp_names:
+                lb.insert("end", "  ✉  " + n)
+            self.fp_hint.config(text="Kabul etmek için çift tıkla." if self.fp_names else "Bekleyen istek yok.")
+
+    def _fp_dbl(self, e):
+        i = self.fp_lb.nearest(e.y)
+        if i < 0 or i >= len(getattr(self, "fp_names", [])):
+            return
+        n = self.fp_names[i]
+        if self.fp_tab == "incoming":
+            self._soc_bg(lambda: self.cloud("/friend/accept", {"from": n}))
+            self.after(700, self._fp_refresh)
+        else:
+            self.open_social()
+
+    def _fp_add(self):
+        n = self.fp_e.get().strip()
+        if not re.fullmatch(r"\w{1,16}", n):
+            self.fp_hint.config(text="Geçerli bir oyuncu adı yaz.")
+            return
+        self.fp_e.delete(0, "end")
+        self.fp_hint.config(text="İstek gönderiliyor...")
+
+        def work():
+            try:
+                r = self.cloud("/friend/add", {"to": n})
+                m = "İstek gönderildi: " + n if r.get("ok") else (r.get("err") or "Gönderilemedi")
+            except Exception:
+                m = "Buluta bağlanılamadı"
+            self.after(0, lambda: self.fp_hint.config(text=m))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _fp_start(self):
+        if not self.fp_poll:
+            self.fp_poll = True
+            self._fp_refresh(loop=True)
+
+    def _fp_refresh(self, loop=False):
+        if loop and self.page == "login":
+            self.fp_poll = False
+            return
+
+        def work():
+            try:
+                r = self.cloud("/friends")
+                if r.get("ok"):
+                    self.fp_data = {"friends": r.get("friends", []), "incoming": r.get("incoming", [])}
+                    self.after(0, self._fp_render)
+            except Exception:
+                pass
+        if self.user:
+            threading.Thread(target=work, daemon=True).start()
+        if loop:
+            self.after(7000, lambda: self._fp_refresh(loop=True))
+
     def _sb_go(self, name):
-        if self.busy and name != self.page:
-            pass
-        self.show(name)
+        if name == "shots":
+            self.open_folder("screenshots")
+        elif name == "logs":
+            self.open_folder("logs")
+        elif name == "help":
+            webbrowser.open(SITE_URL)
+        else:
+            self.show(name)
 
     def _sb_update(self, page):
         try:
@@ -1125,8 +1247,11 @@ class App(tk.Tk):
                 self.sb.itemconfigure(tx, fill=ACCENT if on else MUTED)
             if page == "login":
                 self.sb.place_forget()
+                self.fp.place_forget()
             else:
                 self.sb.place(x=0, y=0)
+                self.fp.place(x=SB + W, y=0)
+                self._fp_start()
         except Exception:
             pass
 
@@ -1153,7 +1278,7 @@ class App(tk.Tk):
         self.page = name
         if name == "social":
             self.after(100, self._soc_enter)
-        self.pages[name].place(x=SB if name != "login" else SB // 2, y=0)
+        self.pages[name].place(x=SB if name != "login" else (SB + RP) // 2, y=0)
         self._sb_update(name)
         self.scroller = None
         self.close_acc()
@@ -1235,20 +1360,65 @@ class App(tk.Tk):
                                highlightthickness=2, highlightbackground=BORDER, highlightcolor=ACCENT, bd=0)
         cv.create_window(550, 412, window=self.e_pass, width=356, height=40)
         self.e_pass.bind("<Return>", lambda e: self.do_login())
-        self.login_err = cv.create_text(550, 448, text="", fill=BAD, font=(FONT, 10), width=360)
-        self.btn_login = CButton(cv, 370, 466, 360, 56, "DEVAM ET", self.do_login, "primary", 15, 16)
-        reg = cv.create_text(550, 524, text="Hesabın yok mu? Sitede kayıt ol →", fill=ACCENT, font=(FONT, 11, "underline"))
+        self.cap_ok = False
+        rrect(cv, 370, 436, 730, 468, 16, fill="#12151c", outline="#262c38")
+        self.cap_fill = cv.create_rectangle(374, 440, 400, 464, fill="#3a2f12", outline="")
+        self.cap_txt = cv.create_text(560, 452, text="Robot değilim: kaydırarak doğrula  ››", fill=MUTED, font=(FONT, 10))
+        self.cap_knob = rrect(cv, 372, 438, 400, 466, 14, fill=ACCENT, outline="", tags="capk")
+        self.cap_x = 0
+        cv.tag_bind("capk", "<B1-Motion>", self._cap_drag)
+        cv.tag_bind("capk", "<ButtonRelease-1>", self._cap_release)
+        cv.tag_bind("capk", "<Enter>", lambda e: cv.config(cursor="hand2"))
+        cv.tag_bind("capk", "<Leave>", lambda e: cv.config(cursor=""))
+        self.login_err = cv.create_text(550, 484, text="", fill=BAD, font=(FONT, 10), width=360)
+        self.btn_login = CButton(cv, 370, 498, 360, 54, "DEVAM ET", self.do_login, "primary", 15, 16)
+        reg = cv.create_text(550, 568, text="Hesabın yok mu? Sitede kayıt ol →", fill=ACCENT, font=(FONT, 11, "underline"))
         cv.tag_bind(reg, "<Button-1>", lambda e: webbrowser.open("https://kunefecraft.com.tr/kayit"))
         cv.tag_bind(reg, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(reg, "<Leave>", lambda e: cv.config(cursor=""))
-        cv.create_text(550, 546, text="Şifre bu bilgisayarda saklanır; oyunda /login otomatik yapılır.", fill=MUTED, font=(FONT, 9))
-        cv.create_text(550, 556, text="🍮  KünefeCraft", fill="#6f7a8f", font=(FONT, 10))
+        cv.create_text(550, 588, text="Şifre bu bilgisayarda saklanır; oyunda /login otomatik yapılır.", fill=MUTED, font=(FONT, 9))
         self.btn_login_back = CButton(cv, 30, 24, 120, 42, "← Geri", lambda: self.show("home"), "dark", 11, 12)
+
+    def _cap_drag(self, e):
+        if self.cap_ok:
+            return
+        cv = self.cv_login
+        x = max(0, min(e.x - 386, 330 - 0))
+        dx = x - self.cap_x
+        self.cap_x = x
+        cv.move("capk", dx, 0)
+        cv.coords(self.cap_fill, 374, 440, 400 + x, 464)
+
+    def _cap_release(self, e):
+        cv = self.cv_login
+        if self.cap_ok:
+            return
+        if self.cap_x >= 300:
+            self.cap_ok = True
+            cv.itemconfig(self.cap_txt, text="✔ Doğrulandı", fill=OK)
+        else:
+            cv.move("capk", -self.cap_x, 0)
+            self.cap_x = 0
+            cv.coords(self.cap_fill, 374, 440, 400, 464)
+
+    def _cap_reset(self):
+        try:
+            cv = self.cv_login
+            cv.move("capk", -self.cap_x, 0)
+            self.cap_x = 0
+            cv.coords(self.cap_fill, 374, 440, 400, 464)
+            self.cap_ok = False
+            cv.itemconfig(self.cap_txt, text="Robot değilim: kaydırarak doğrula  ››", fill=MUTED)
+        except Exception:
+            pass
 
     def login_err_set(self, t, ok=False):
         self.cv_login.itemconfig(self.login_err, text=t, fill=OK if ok else BAD)
 
     def do_login(self):
+        if not getattr(self, "cap_ok", False):
+            self.login_err_set("Önce kaydırıcıyı sona kadar çek.")
+            return
         u = self.e_user.get().strip()
         if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", u):
             self.login_err_set("Oyuncu adı 3-16 karakter (harf, rakam, _) olmalı.")
@@ -1259,6 +1429,7 @@ class App(tk.Tk):
             pws[u.lower()] = pw
         self.add_account(u)
         self.e_pass.delete(0, "end")
+        self._cap_reset()
         self.show("home")
 
     # ----------------------------------------------------------------- HESAPLAR
@@ -2140,6 +2311,7 @@ class App(tk.Tk):
         CButton(cv, x, 436, 230, 50, "Mod Klasörünü Aç", lambda: self.open_folder("mods"), "dark", 11, 12)
         CButton(cv, x + 245, 436, 230, 50, "Oyun Klasörünü Aç", self.open_folder, "dark", 11, 12)
         CButton(cv, x + 490, 436, 230, 50, "Dosyaları Onar", self.repair, "dark", 11, 12)
+        cv.create_text(970, 492, anchor="e", text=f"KünefeLauncher v{APP_VERSION}  •  Minecraft {VERSION}  •  Fabric", fill="#5b6475", font=(FONT, 9))
         self.set_msg = cv.create_text(550, 520, text="", fill=OK, font=(FONT, 11))
         CButton(cv, 130, 530, 130, 50, "Geri", lambda: self.show("home"), "dark", 12, 12)
         CButton(cv, 840, 530, 130, 50, "Kaydet", self.save_settings, "primary", 12, 12)

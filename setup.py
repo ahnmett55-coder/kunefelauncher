@@ -281,33 +281,7 @@ class Setup(tk.Tk):
                 write_uninstall_entry(uninstaller, exe)
 
             self.installed_exe = exe
-            game = resource_path(os.path.join("payload", "game.zip"))
-            if os.path.isfile(game):
-                self.step(4, "Oyun dosyaları kuruluyor (internet gerekmez)...")
-                base = os.path.join(os.getenv("APPDATA") or os.path.expanduser("~"), ".kunefelauncher")
-                os.makedirs(base, exist_ok=True)
-                keep = {"config.json", os.path.join("minecraft", "options.txt"), os.path.join("minecraft", "servers.dat")}
-                with zipfile.ZipFile(game) as z:
-                    for info in z.infolist():
-                        if info.is_dir():
-                            continue
-                        arc = os.path.normpath(info.filename)
-                        dst = os.path.join(base, arc)
-                        if arc in keep and os.path.exists(dst):
-                            continue
-                        if os.path.isfile(dst) and os.path.getsize(dst) == info.file_size:
-                            continue
-                        os.makedirs(os.path.dirname(dst), exist_ok=True)
-                        with z.open(info) as src, open(dst + ".part", "wb") as out:
-                            shutil.copyfileobj(src, out)
-                        os.replace(dst + ".part", dst)
-            self.step(5, "Oyun, Java ve modlar indiriliyor... (internet hızına göre birkaç dakika sürebilir)")
-            self.prefetch_failed = False
-            try:
-                rc = subprocess.run([exe, "--prefetch"], cwd=INSTALL_DIR, creationflags=NO_WINDOW, timeout=3600).returncode
-                self.prefetch_failed = rc != 0
-            except Exception:
-                self.prefetch_failed = True
+            self.prefetch_failed = False   # oyun dosyaları ilk açılışta launcher tarafından indirilir
             self.step(6, "Tamamlandı")
             self.after(300, self.page_done)
         except Exception as e:
