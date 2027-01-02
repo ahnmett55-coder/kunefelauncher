@@ -30,7 +30,7 @@ public class SplashOverlayMixin {
                 kunefe$iw = ni.getWidth();
                 kunefe$ih = ni.getHeight();
                 kunefe$tex = Identifier.of("kunefemenu", "dynamic/logo");
-                mc.getTextureManager().registerTexture(kunefe$tex, new NativeImageBackedTexture(ni));
+                mc.getTextureManager().registerTexture(kunefe$tex, new NativeImageBackedTexture(() -> "kunefe_logo", ni));
                 kunefe$start = System.currentTimeMillis();
             }
             int w = ctx.getScaledWindowWidth();
@@ -38,11 +38,11 @@ public class SplashOverlayMixin {
             ctx.fill(0, 0, w, h, 0xFF120E0B);
             int sz = (int) (Math.min(w, h) * 0.22f);
             int ox = (w - sz) / 2, oy = (h - sz) / 2 - 8;
-            ctx.getMatrices().push();
-            ctx.getMatrices().translate(ox, oy, 0);
-            ctx.getMatrices().scale(sz / (float) kunefe$iw, sz / (float) kunefe$ih, 1f);
-            ctx.drawTexture(RenderLayer::getGuiTextured, kunefe$tex, 0, 0, 0f, 0f, kunefe$iw, kunefe$ih, kunefe$iw, kunefe$ih);
-            ctx.getMatrices().pop();
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().translate((float)(ox), (float)(oy));
+            ctx.getMatrices().scale((float)(sz / (float) kunefe$iw), (float)(sz / (float) kunefe$ih));
+            ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, kunefe$tex, 0, 0, 0f, 0f, kunefe$iw, kunefe$ih, kunefe$iw, kunefe$ih);
+            ctx.getMatrices().popMatrix();
             float p = 1f - (float) Math.exp(-(System.currentTimeMillis() - kunefe$start) / 6000.0);
             int bw = sz, bx = ox, by = oy + sz + 10;
             ctx.fill(bx, by, bx + bw, by + 3, 0xFF2A211A);

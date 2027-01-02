@@ -15,7 +15,7 @@ public class PlayerListHudMixin {
     @Inject(method = "getPlayerName", at = @At("RETURN"), cancellable = true, require = 0)
     private void kunefe$logo(PlayerListEntry entry, CallbackInfoReturnable<Text> cir) {
         try {
-            if (Presence.isLauncher(entry.getProfile().getName())) {
+            if (Presence.isLauncher(entry.getProfile().name())) {
                 MutableText m = Text.empty();
                 m.append(Presence.logo());
                 m.append(cir.getReturnValue());

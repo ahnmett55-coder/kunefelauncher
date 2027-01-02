@@ -31,8 +31,8 @@ public final class KunefeJoin {
             ServerInfo si = new ServerInfo("KünefeCraft", ip, ServerInfo.ServerType.OTHER);
             TitleScreen ts = new TitleScreen();
             if (client.world != null) {
-                client.world.disconnect();
-                client.disconnect();
+                client.world.disconnect(net.minecraft.text.Text.empty());
+                client.disconnect(net.minecraft.text.Text.empty());
             }
             ConnectScreen.connect(ts, client, addr, si, false, null);
         } catch (Throwable ignored) {}

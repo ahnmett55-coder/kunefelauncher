@@ -214,12 +214,12 @@ public class ModulesScreen extends Screen {
             KUi.card(ctx, x, y, cw, SHOP_H, hov);
             try {
                 int is = Math.min(cw - 16, SHOP_H - 52);
-                ctx.getMatrices().push();
-                ctx.getMatrices().translate(x + (cw - is) / 2f, y + 6, 0);
+                ctx.getMatrices().pushMatrix();
+                ctx.getMatrices().translate((float)(x + (cw - is) / 2f), (float)(y + 6));
                 float sc = is / 128f;
-                ctx.getMatrices().scale(sc, sc, 1f);
-                ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, ICONS[i], 0, 0, 0f, 0f, 128, 128, 128, 128);
-                ctx.getMatrices().pop();
+                ctx.getMatrices().scale((float)(sc), (float)(sc));
+                ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, ICONS[i], 0, 0, 0f, 0f, 128, 128, 128, 128);
+                ctx.getMatrices().popMatrix();
             } catch (Throwable ignored) {
             }
             boolean owned = Cloud.owns("c", i);
@@ -323,8 +323,9 @@ public class ModulesScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (super.mouseClicked(mx, my, button)) return true;
+    public boolean mouseClicked(net.minecraft.client.gui.Click c, boolean d) {
+        double mx = c.x(), my = c.y(); int button = c.button();
+        if (super.mouseClicked(c, d)) return true;
         if (button == 0 && (tab == 1 || tab == 3) && my >= 10 && my < 26) {
             int bw = this.textRenderer.getWidth("Siteden Satın Al: kunefecraft.com.tr") + 12;
             if (mx >= this.width - 16 - bw && mx < this.width - 16) {

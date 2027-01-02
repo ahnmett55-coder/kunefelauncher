@@ -29,12 +29,12 @@ public final class KUi {
 
     /** Kare dokuyu (texSize x texSize) verilen boyuta ölçekleyerek çizer. */
     public static void tex(DrawContext c, net.minecraft.util.Identifier id, int x, int y, int size, int texSize) {
-        c.getMatrices().push();
-        c.getMatrices().translate(x, y, 0);
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate((float)(x), (float)(y));
         float s = size / (float) texSize;
-        c.getMatrices().scale(s, s, 1f);
-        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, id, 0, 0, 0f, 0f, texSize, texSize, texSize, texSize);
-        c.getMatrices().pop();
+        c.getMatrices().scale((float)(s), (float)(s));
+        c.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, texSize, texSize, texSize, texSize);
+        c.getMatrices().popMatrix();
     }
 
     /** Düz düğme: style 0 koyu, 1 turuncu, 2 altın, 3 kırmızı. */
@@ -82,13 +82,26 @@ public final class KUi {
     }
 
     /** Özel görünümlü düğme. */
-    public static final class KButton extends ButtonWidget {
+    public static final class KButton extends net.minecraft.client.gui.widget.ClickableWidget {
+        public interface PressAction { void onPress(KButton b); }
+        private final PressAction action;
         public boolean primary;
         public boolean danger;
         public boolean selected;
 
-        public KButton(int x, int y, int w, int h, Text msg, PressAction onPress) {
-            super(x, y, w, h, msg, onPress, DEFAULT_NARRATION_SUPPLIER);
+        public KButton(int x, int y, int w, int h, net.minecraft.text.Text msg, PressAction onPress) {
+            super(x, y, w, h, msg);
+            this.action = onPress;
+        }
+
+        @Override
+        public void onClick(net.minecraft.client.gui.Click click, boolean dbl) {
+            if (this.active) action.onPress(this);
+        }
+
+        @Override
+        protected void appendClickableNarrations(net.minecraft.client.gui.screen.narration.NarrationMessageBuilder b) {
+            this.appendDefaultNarrations(b);
         }
 
         public KButton primary() { this.primary = true; return this; }

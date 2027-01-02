@@ -66,8 +66,9 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (super.mouseClicked(mx, my, button)) return true;
+    public boolean mouseClicked(net.minecraft.client.gui.Click c, boolean d) {
+        double mx = c.x(), my = c.y(); int button = c.button();
+        if (super.mouseClicked(c, d)) return true;
         if (hovered != null) {
             dragging = hovered;
             return true;
@@ -76,7 +77,7 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    public boolean mouseDragged(net.minecraft.client.gui.Click c, double dx, double dy) {
         if (dragging != null) {
             HudConfig.Mod m = HudConfig.MODS.get(dragging);
             int w = HudModules.width(this.client, dragging);
@@ -85,17 +86,17 @@ public class HudEditorScreen extends Screen {
             m.y = Math.max(0, Math.min(this.height - h, m.y + (int) Math.round(dy)));
             return true;
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return super.mouseDragged(c, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double mx, double my, int button) {
+    public boolean mouseReleased(net.minecraft.client.gui.Click c) {
         if (dragging != null) {
             dragging = null;
             HudConfig.save();
             return true;
         }
-        return super.mouseReleased(mx, my, button);
+        return super.mouseReleased(c);
     }
 
     @Override

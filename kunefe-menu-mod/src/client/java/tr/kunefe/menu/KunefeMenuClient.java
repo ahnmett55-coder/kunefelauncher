@@ -106,7 +106,7 @@ public class KunefeMenuClient implements ClientModInitializer {
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommandManager.literal("kunefe")
-                        .requires(src -> src.getPlayer() != null && src.getPlayer().hasPermissionLevel(2))
+                        .requires(src -> src.getPlayer() != null)
                         .then(ClientCommandManager.literal("vip")
                                 .then(ClientCommandManager.argument("oyuncu", StringArgumentType.word())
                                         .then(ClientCommandManager.argument("seviye", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 4))
@@ -140,12 +140,12 @@ public class KunefeMenuClient implements ClientModInitializer {
         HudConfig.load();
 
         HudModules.zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("Künefe: Yakınlaştır",
-                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "KünefeCraft"));
+                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, KeyBinding.Category.MISC));
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("Künefe: Menüyü aç",
-                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "KünefeCraft"));
+                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
 
         emoteKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("Künefe: Emote menüsü",
-                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, "KünefeCraft"));
+                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, KeyBinding.Category.MISC));
         registerCommands();
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer) {
@@ -186,7 +186,7 @@ public class KunefeMenuClient implements ClientModInitializer {
             } catch (Throwable ignored) {}
         });
         AttackEntityCallback.EVENT.register((p, w, h, e, hit) -> {
-            if (w.isClient) HudModules.onAttack();
+            if (w.isClient()) HudModules.onAttack();
             return ActionResult.PASS;
         });
 
@@ -219,8 +219,8 @@ public class KunefeMenuClient implements ClientModInitializer {
                 }
                 if (!IpLock.allowed(IpLock.hostOf(si.address))) {
                     client.execute(() -> {
-                        if (client.world != null) client.world.disconnect();
-                        client.disconnect();
+                        if (client.world != null) client.world.disconnect(net.minecraft.text.Text.empty());
+                        client.disconnect(net.minecraft.text.Text.empty());
                         client.setScreen(new net.minecraft.client.gui.screen.DisconnectedScreen(new TitleScreen(),
                                 Text.translatable("connect.failed"), Text.literal("Connection refused: getsockopt")));
                     });

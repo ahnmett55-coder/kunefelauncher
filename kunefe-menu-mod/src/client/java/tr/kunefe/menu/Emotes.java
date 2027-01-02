@@ -87,14 +87,14 @@ public final class Emotes {
                 if (t == 4 && mc.player.isOnGround()) mc.player.jump();
                 if (t > 4 && t < 20) mc.player.setYaw(yaw0 + (t - 4) * 11.25f);
                 if (t == 20) mc.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 0.8f);
-                if (t == 20) mc.world.addParticle(ParticleTypes.FIREWORK, x, y + 1.0, z, 0, 0.2, 0);
+                if (t == 20) mc.world.addParticleClient(ParticleTypes.FIREWORK, x, y + 1.0, z, 0, 0.2, 0);
                 if (t > 22) { mc.options.sneakKey.setPressed(t % 20 < 12); }
                 if (t > 20 && t % 6 == 0) mc.player.swingHand(Hand.MAIN_HAND);
                 break;
             case 6: // skibidi
                 mc.player.setPitch(pitch0 + (odd ? 38f : -22f));
                 mc.player.setYaw(yaw0 + (odd ? 10f : -10f));
-                if (t % 6 == 0) mc.world.addParticle(ParticleTypes.NOTE, x, y + 2.2, z, (t % 24) / 24.0, 0, 0);
+                if (t % 6 == 0) mc.world.addParticleClient(ParticleTypes.NOTE, x, y + 2.2, z, (t % 24) / 24.0, 0, 0);
                 if (t % 9 == 1) mc.player.swingHand(Hand.MAIN_HAND);
                 break;
             case 7: { // moonwalk
@@ -108,8 +108,8 @@ public final class Emotes {
                 mc.options.sneakKey.setPressed(true);
                 mc.player.setYaw(yaw0);
                 mc.player.setPitch(t < 40 ? 12f : -8f);
-                if (t == 40) mc.world.addParticle(ParticleTypes.SMOKE, x, y + 1.0, z, 0, 0.02, 0);
-                if (t % 15 == 0) mc.world.addParticle(ParticleTypes.CRIT, x, y + 1.6, z, 0, 0.1, 0);
+                if (t == 40) mc.world.addParticleClient(ParticleTypes.SMOKE, x, y + 1.0, z, 0, 0.02, 0);
+                if (t % 15 == 0) mc.world.addParticleClient(ParticleTypes.CRIT, x, y + 1.6, z, 0, 0.1, 0);
                 break;
             case 9: // dramatik bakış
                 if (t == 8) mc.player.playSound(SoundEvents.ENTITY_WARDEN_HEARTBEAT, 1.5f, 0.7f);
@@ -124,7 +124,7 @@ public final class Emotes {
                 mc.player.setYaw(yaw0 + ((t / 3) % 2 == 0 ? 35f : -35f));
                 mc.options.sneakKey.setPressed((t / 2) % 2 == 0);
                 if (t % 3 == 0) mc.player.swingHand(Hand.MAIN_HAND);
-                if (t % 12 == 0) mc.world.addParticle(ParticleTypes.FLAME, x, y + 0.2, z, 0, 0.05, 0);
+                if (t % 12 == 0) mc.world.addParticleClient(ParticleTypes.FLAME, x, y + 0.2, z, 0, 0.05, 0);
                 break;
             case 11: // sus
                 if (t < 25) mc.player.setYaw(yaw0 + 65f);
@@ -132,12 +132,12 @@ public final class Emotes {
                 else mc.player.setYaw(yaw0 + 65f);
                 mc.options.sneakKey.setPressed(t > 55 && (t / 2) % 2 == 0);
                 if (t == 25 || t == 50) mc.player.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1.0f, 0.6f);
-                if (t > 55 && t % 4 == 0) mc.world.addParticle(ParticleTypes.CRIT, x, y + 1.0, z, 0, 0.1, 0);
+                if (t > 55 && t % 4 == 0) mc.world.addParticleClient(ParticleTypes.CRIT, x, y + 1.0, z, 0, 0.1, 0);
                 break;
             case 12: // havai fişek
                 mc.options.sneakKey.setPressed((t / 8) % 2 == 0);
                 if (t % 4 == 0) {
-                    mc.world.addParticle(ParticleTypes.FIREWORK, x + (Math.random() - 0.5), y + 1.5 + Math.random(), z + (Math.random() - 0.5), 0, 0.1, 0);
+                    mc.world.addParticleClient(ParticleTypes.FIREWORK, x + (Math.random() - 0.5), y + 1.5 + Math.random(), z + (Math.random() - 0.5), 0, 0.1, 0);
                 }
                 if (t % 9 == 1) mc.player.swingHand(Hand.MAIN_HAND);
                 break;

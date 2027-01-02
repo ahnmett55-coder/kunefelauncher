@@ -26,7 +26,7 @@ public final class Perf {
         try { o.getEntityShadows().setValue(!on); } catch (Throwable ignored) {}
         try { o.getEntityDistanceScaling().setValue(on ? 0.75 : 1.0); } catch (Throwable ignored) {}
         try { o.getBiomeBlendRadius().setValue(on ? 1 : 2); } catch (Throwable ignored) {}
-        try { o.getGraphicsMode().setValue(on ? GraphicsMode.FAST : GraphicsMode.FANCY); } catch (Throwable ignored) {}
+        try { o.applyGraphicsMode(on ? GraphicsMode.FAST : GraphicsMode.FANCY); } catch (Throwable ignored) {}
         try { o.getSimulationDistance().setValue(on ? 6 : 10); } catch (Throwable ignored) {}
         try { o.write(); } catch (Throwable ignored) {}
     }

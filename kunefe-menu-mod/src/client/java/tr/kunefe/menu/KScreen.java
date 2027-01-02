@@ -36,26 +36,27 @@ public abstract class KScreen extends Screen {
     public void render(DrawContext ctx, int mx, int my, float d) {
         renderBackground(ctx, mx, my, d);
         float s = sc();
-        ctx.getMatrices().push();
-        ctx.getMatrices().scale(s, s, 1f);
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().scale((float)(s), (float)(s));
         draw(ctx, (int) (mx / s), (int) (my / s), d);
-        ctx.getMatrices().pop();
+        ctx.getMatrices().popMatrix();
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
+    public boolean mouseClicked(net.minecraft.client.gui.Click c, boolean d) {
         float s = sc();
-        if (button == 0 && click((int) (mx / s), (int) (my / s), button)) return true;
-        return super.mouseClicked(mx, my, button);
+        if (c.button() == 0 && click((int) (c.x() / s), (int) (c.y() / s), c.button())) return true;
+        return super.mouseClicked(c, d);
     }
 
     @Override
-    public boolean charTyped(char c, int mods) {
-        return typed(c) || super.charTyped(c, mods);
+    public boolean charTyped(net.minecraft.client.input.CharInput ci) {
+        String str = ci.asString();
+        return (!str.isEmpty() && typed(str.charAt(0))) || super.charTyped(ci);
     }
 
     @Override
-    public boolean keyPressed(int code, int scan, int mods) {
-        return key(code, mods) || super.keyPressed(code, scan, mods);
+    public boolean keyPressed(net.minecraft.client.input.KeyInput ki) {
+        return key(ki.key(), ki.modifiers()) || super.keyPressed(ki);
     }
 }

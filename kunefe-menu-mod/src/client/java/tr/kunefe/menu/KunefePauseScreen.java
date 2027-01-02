@@ -91,7 +91,7 @@ public class KunefePauseScreen extends KScreen {
         // başlık: oyuncu
         String name = mc.player != null ? mc.player.getName().getString() : "Oyuncu";
         try {
-            if (mc.player != null) net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx, mc.player.getSkinTextures(), px + 14, py + 12, 28);
+            if (mc.player != null) net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx, mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid()).getSkinTextures(), px + 14, py + 12, 28);
         } catch (Throwable ignored) {}
         ctx.drawTextWithShadow(this.textRenderer, Text.literal(name), px + 50, py + 15, KUi.TEXT);
         String sv = "Tek oyunculu";
@@ -152,8 +152,8 @@ public class KunefePauseScreen extends KScreen {
         }
         if (KUi.in(mx, my, px + pw - 14 - 90, y, 90, 20)) {
             try {
-                this.client.world.disconnect();
-                this.client.disconnect();
+                this.client.world.disconnect(net.minecraft.text.Text.empty());
+                this.client.disconnect(net.minecraft.text.Text.empty());
                 this.client.setScreen(new MultiplayerScreen(new TitleScreen()));
             } catch (Throwable ignored) {}
             return true;

@@ -15,6 +15,6 @@ public final class Effects {
         if (mc.player.getVelocity().horizontalLengthSquared() < 0.0004) return;
         ParticleEffect p = t == 1 ? ParticleTypes.FLAME : t == 2 ? ParticleTypes.HEART : t == 3 ? ParticleTypes.WITCH : ParticleTypes.END_ROD;
         if (mc.player.age % 2 == 0)
-            mc.world.addParticle(p, mc.player.getX(), mc.player.getY() + 0.1, mc.player.getZ(), 0, 0.02, 0);
+            mc.world.addParticleClient(p, mc.player.getX(), mc.player.getY() + 0.1, mc.player.getZ(), 0, 0.02, 0);
     }
 }
