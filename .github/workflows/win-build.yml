@@ -7,6 +7,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+      CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -24,8 +27,24 @@ jobs:
           mkdir -p assets/packs
       - run: pip install minecraft-launcher-lib pillow certifi pyinstaller requests
       - run: pyinstaller --noconfirm --clean --onedir --windowed --name KunefeLauncher --icon assets/icon.ico --add-data "assets/logo.png;assets" --add-data "assets/hero.jpg;assets" --add-data "assets/packs;assets/packs" --add-data "assets/extra_mods;assets/extra_mods" --exclude-module numpy --exclude-module matplotlib --exclude-module pandas KunefeLauncher.py
+      - name: Dijital imza (launcher)
+        if: env.CODESIGN_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
+          $st = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $st.FullName sign /f cert.pfx /p "$env:CODESIGN_PFX_PASSWORD" /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d "KünefeLauncher" dist/KunefeLauncher/KunefeLauncher.exe
+          Remove-Item cert.pfx
       - run: python -c "import os, shutil; os.makedirs('payload', exist_ok=True); shutil.make_archive('payload/app','zip','dist/KunefeLauncher')"
       - run: pyinstaller --noconfirm --clean --onefile --windowed --name KunefeLauncher_Setup --icon assets/icon.ico --add-data "payload/app.zip;payload" --add-data "assets/logo.png;assets" --distpath output setup.py
+      - name: Dijital imza (kurulum)
+        if: env.CODESIGN_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
+          $st = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $st.FullName sign /f cert.pfx /p "$env:CODESIGN_PFX_PASSWORD" /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d "KünefeLauncher" output/KunefeLauncher_Setup.exe
+          Remove-Item cert.pfx
       - uses: actions/upload-artifact@v4
         with:
           name: KunefeLauncher_Setup

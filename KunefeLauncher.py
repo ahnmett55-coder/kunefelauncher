@@ -1,7 +1,19 @@
 import os
+import subprocess
 import sys
 import io
 import time
+
+import subprocess as _sp0
+if os.name == "nt":
+    # Alt süreçler (java, yükleyiciler) hiçbir zaman siyah konsol penceresi açmasın
+    _PopenOrig = _sp0.Popen
+
+    class _QuietPopen(_PopenOrig):
+        def __init__(self, *a, **k):
+            k["creationflags"] = k.get("creationflags", 0) | 0x08000000
+            super().__init__(*a, **k)
+    _sp0.Popen = _QuietPopen
 import hashlib
 import zipfile
 import socket
@@ -1876,9 +1888,19 @@ class App(tk.Tk):
         cv = self.new_page("skin")
         self.cv_sk = cv
         self.embers_for(cv)
-        CButton(cv, 30, 24, 150, 46, "← Ana Menü", lambda: self.show("home"), "dark", 11, 12)
-        CButton(cv, 200, 24, 190, 46, "🛒 Skin Mağazası", self.sk_store, "primary", 11, 12)
-        cv.create_text(550, 46, text="SKİN", fill=FG, font=(FONT, 20, "bold"))
+        CButton(cv, 860, 24, 190, 46, "🛒 Skin Mağazası", self.sk_store, "primary", 11, 12)
+        cv.create_text(40, 46, anchor="w", text="Gardırop", fill=FG, font=(FONT, 22, "bold"))
+        tx = 190
+        for i, lab in enumerate(("Skin", "Kozmetikler", "Pelerin", "İfadeler")):
+            t = cv.create_text(tx, 46, anchor="w", text=lab, fill=ACCENT if i == 0 else MUTED, font=(FONT, 12, "bold"), tags=("wt%d" % i,))
+            bb = cv.bbox(t)
+            if i == 0:
+                cv.create_rectangle(bb[0], 64, bb[2], 67, fill=ACCENT, outline="")
+            else:
+                cv.tag_bind("wt%d" % i, "<Button-1>", lambda e: self._sk_set_status("Kozmetik, pelerin ve ifadeler oyun içinde: Sağ Shift → Künefe Menü.", ACCENT_H))
+                cv.tag_bind("wt%d" % i, "<Enter>", lambda e: cv.config(cursor="hand2"))
+                cv.tag_bind("wt%d" % i, "<Leave>", lambda e: cv.config(cursor=""))
+            tx = bb[2] + 30
         # sol: 3D görüntüleyici
         self.panel(cv, 60, 90, 400, 540)
         self.sk_view = cv.create_image(260, 330)
@@ -2355,9 +2377,9 @@ class App(tk.Tk):
     def _build_mm(self):
         cv = self.new_page("mods")
         self.cv_mm = cv
-        CButton(cv, 30, 24, 150, 46, "← Ana Menü", lambda: self.show("home"), "dark", 11, 12)
+        cv.create_text(40, 46, anchor="w", text="Modlar", fill=FG, font=(FONT, 22, "bold"))
         self.panel(cv, 60, 90, 980, 560, flat=True)
-        cv.create_text(96, 124, anchor="w", text="MOD YÖNETİCİSİ", fill=FG, font=(FONT, 16, "bold"))
+        cv.create_text(96, 124, anchor="w", text="Yüklü Modlar", fill=FG, font=(FONT, 16, "bold"))
         cv.create_text(96, 154, anchor="w", text="Yüklü modları aç/kapat veya Modrinth üzerinden yenilerini indir.", fill=MUTED, font=(FONT, 11))
         self.mm_count = cv.create_text(96, 180, anchor="w", text="", fill=ACCENT_H, font=(FONT, 11, "bold"))
         self.mm_tabs = {}
@@ -3048,8 +3070,7 @@ class App(tk.Tk):
         self.soc_names = []
         self.soc_info = {}
         self.soc_polling = False
-        CButton(cv, 30, 24, 150, 46, "← Ana Menü", lambda: self.show("home"), "dark", 11, 12)
-        cv.create_text(550, 46, text="ARKADAŞLAR", fill=FG, font=(FONT, 20, "bold"))
+        cv.create_text(40, 46, anchor="w", text="Arkadaşlar", fill=FG, font=(FONT, 22, "bold"))
         ent = dict(bg="#232b3a", fg=FG, insertbackground=FG, relief="flat", font=(FONT, 12), highlightthickness=2,
                    highlightbackground=BORDER, highlightcolor=ACCENT, bd=0)
         lst = dict(bg="#10151e", fg=FG, selectbackground=ACCENT, selectforeground="#101010", relief="flat",
