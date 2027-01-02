@@ -178,10 +178,10 @@ IP_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1
 
 # renkler
 FONT = "Segoe UI"
-BG = "#0b0d12"
-CARD = "#1a202b"
-CARD_HOVER = "#262e3b"
-BORDER = "#323b4b"
+BG = "#0a0b0f"
+CARD = "#14171f"
+CARD_HOVER = "#1e232e"
+BORDER = "#262c38"
 FG = "#f2f4f8"
 MUTED = "#9aa4b5"
 ACCENT = "#f7b731"
@@ -189,6 +189,7 @@ ACCENT_H = "#ffb04f"
 OK = "#3ddc6b"
 BAD = "#e5624f"
 BTN2 = "#262e3b"
+SB = 76   # sol kenar çubuğu genişliği
 
 
 
@@ -989,7 +990,7 @@ class App(tk.Tk):
         super().__init__()
         self.title(APP_NAME)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.geometry(f"{W}x{H}+{max(0, (sw - W) // 2)}+{max(0, (sh - H - 40) // 2)}")
+        self.geometry(f"{W + SB}x{H}+{max(0, (sw - W - SB) // 2)}+{max(0, (sh - H - 40) // 2)}")
         self.resizable(False, False)
         self.configure(bg="#07080b")
         self.cfg = load_cfg()
@@ -1057,6 +1058,7 @@ class App(tk.Tk):
         self._style()
         self.bind_all("<MouseWheel>", lambda e: self.scroller.wheel(e) if self.scroller else None)
 
+        self._build_sidebar()
         self._build_home()
         if self.user:
             self.show("home")
@@ -1079,6 +1081,54 @@ class App(tk.Tk):
         cv.create_image(0, 0, anchor="nw", image=self.bg_img)
         self.pages[name] = cv
         return cv
+
+    def _build_sidebar(self):
+        sb = tk.Canvas(self, width=SB, height=H, highlightthickness=0, bd=0, bg="#08090c")
+        sb.place(x=0, y=0)
+        self.sb = sb
+        self.sb_items = []
+        try:
+            if self.logo_pil is not None:
+                lg = ImageTk.PhotoImage(self.logo_pil.resize((44, 44), Image.LANCZOS))
+                self.keep.append(lg)
+                sb.create_image(SB // 2, 38, image=lg)
+        except Exception:
+            pass
+        sb.create_line(14, 72, SB - 14, 72, fill="#1d222c")
+        items = [("home", "\u2302", "Ana sayfa"), ("skin", "\U0001F455", "Gardırop"), ("social", "\U0001F465", "Arkadaşlar"),
+                 ("mods", "\U0001F9E9", "Modlar"), ("store", "\U0001F6D2", "Mağaza"), ("settings", "\u2699", "Ayarlar")]
+        y = 88
+        for name, ic, lab in items:
+            tag = "sb_" + name
+            bgr = sb.create_rectangle(8, y, SB - 8, y + 58, fill="#08090c", outline="", tags=(tag,))
+            bar = sb.create_rectangle(0, y + 10, 3, y + 48, fill=ACCENT, outline="", state="hidden", tags=(tag,))
+            sb.create_text(SB // 2, y + 22, text=ic, fill=MUTED, font=("Segoe UI Emoji", 16), tags=(tag,))
+            tx = sb.create_text(SB // 2, y + 45, text=lab, fill=MUTED, font=(FONT, 7), tags=(tag,))
+            sb.tag_bind(tag, "<Button-1>", lambda e, n=name: self._sb_go(n))
+            sb.tag_bind(tag, "<Enter>", lambda e, b=bgr: sb.itemconfigure(b, fill="#141821"))
+            sb.tag_bind(tag, "<Leave>", lambda e, b=bgr, n=name: sb.itemconfigure(b, fill="#141821" if self.page == n else "#08090c"))
+            self.sb_items.append((name, bgr, bar, tx, tag))
+            y += 64
+        sb.create_text(SB // 2, H - 16, text="v" + APP_VERSION, fill="#4a5262", font=(FONT, 8))
+
+    def _sb_go(self, name):
+        if self.busy and name != self.page:
+            pass
+        self.show(name)
+
+    def _sb_update(self, page):
+        try:
+            for name, bgr, bar, tx, tag in self.sb_items:
+                on = (name == page)
+                self.sb.itemconfigure(bgr, fill="#141821" if on else "#08090c")
+                self.sb.itemconfigure(bar, state="normal" if on else "hidden")
+                self.sb.itemconfigure(tx, fill=ACCENT if on else MUTED)
+            if page == "login":
+                self.sb.place_forget()
+            else:
+                self.sb.place(x=0, y=0)
+        except Exception:
+            pass
 
     def panel(self, cv, x, y, w, h, **kw):
         ph = ImageTk.PhotoImage(make_panel(w, h, **kw))
@@ -1103,7 +1153,8 @@ class App(tk.Tk):
         self.page = name
         if name == "social":
             self.after(100, self._soc_enter)
-        self.pages[name].place(x=0, y=0)
+        self.pages[name].place(x=SB if name != "login" else SB // 2, y=0)
+        self._sb_update(name)
         self.scroller = None
         self.close_acc()
         if name == "home":
