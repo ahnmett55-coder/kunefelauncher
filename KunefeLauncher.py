@@ -476,29 +476,7 @@ def _grad(w, h, c1, c2):
 
 
 def make_bg(w, h):
-    k = 4
-    sw, sh = w // k, h // k
-    base = _grad(sw, sh, (25, 29, 41), (6, 7, 10))
-
-    def blob(size, a, col):
-        bw, bh = size
-        m = Image.new("L", size, 0)
-        ImageDraw.Draw(m).ellipse((bw * 0.30, bh * 0.30, bw * 0.70, bh * 0.70), fill=int(255 * a))
-        m = m.filter(ImageFilter.GaussianBlur(min(bw, bh) * 0.075))
-        layer = Image.new("RGBA", size, col + (0,))
-        layer.putalpha(m)
-        return layer
-    gl = blob((375, 275), 0.55, (245, 146, 42))
-    base.paste(gl, (-140, sh - 175), gl)
-    gl2 = blob((300, 215), 0.30, (245, 146, 42))
-    base.paste(gl2, (sw - 190, -118), gl2)
-    m = Image.new("L", (sw, sh), 0)
-    ImageDraw.Draw(m).ellipse((-sw * 0.12, -sh * 0.18, sw * 1.12, sh * 1.18), fill=255)
-    m = ImageOps.invert(m.filter(ImageFilter.GaussianBlur(18))).point(lambda v: int(v * 0.7))
-    dark = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    dark.putalpha(m)
-    base.paste(dark, (0, 0), dark)
-    return base.resize((w, h), Image.BICUBIC).convert("RGB")
+    return Image.new("RGB", (w, h), (10, 11, 15))
 
 
 def make_glow(w, h, k):
@@ -520,7 +498,7 @@ EMBER_COLS = ("#7a4318", "#9a561b", "#b4661f", "#5e3416", "#c9782a")
 _WARM = []
 
 
-def _card(face, r=18, border=(58, 68, 88), pad=PAD, shadow=True):
+def _card(face, r=18, border=(38, 44, 56), pad=PAD, shadow=False):
     w, h = face.size
     S = 2
     out = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
@@ -539,13 +517,9 @@ def _card(face, r=18, border=(58, 68, 88), pad=PAD, shadow=True):
     return out
 
 
-def make_panel(w, h, r=18, fill=(26, 32, 43), flat=False, border=(58, 68, 88)):
-    if flat:
-        face = Image.new("RGB", (w, h), fill)
-    else:
-        face = _grad(w, h, shade(fill, 1.22), shade(fill, 0.88))
-        ImageDraw.Draw(face).line((r, 1, w - r, 1), fill=(255, 255, 255, 40))
-    return _card(face, r, border)
+def make_panel(w, h, r=14, fill=(20, 23, 31), flat=True, border=(38, 44, 56)):
+    face = Image.new("RGB", (w, h), fill)
+    return _card(face, 14, border)
 
 
 def make_slide(hero, w, h, r=20):
@@ -572,41 +546,21 @@ def make_slide(hero, w, h, r=20):
 
 
 STYLES = {
-    "primary": ((255, 186, 84), (231, 112, 24), "#2a1604"),
-    "dark": ((66, 78, 99), (36, 44, 59), "#eef2f9"),
-    "danger": ((238, 112, 98), (182, 54, 44), "#ffffff"),
-    "ok": ((88, 230, 130), (30, 156, 70), "#08200f"),
-    "off": ((72, 78, 90), (48, 53, 63), "#98a0b0"),
+    "primary": ((247, 183, 49), (247, 183, 49), "#1b1712"),
+    "dark": ((28, 33, 44), (28, 33, 44), "#eef2f9"),
+    "danger": ((200, 70, 60), (200, 70, 60), "#ffffff"),
+    "ok": ((61, 190, 100), (61, 190, 100), "#08200f"),
+    "off": ((30, 34, 43), (30, 34, 43), "#6b7385"),
 }
 
 
 def make_button(w, h, top, bottom, pressed=False, r=14):
-    S = 2
-    depth = min(8, max(4, h // 9))
-    pad = 12
-    Wd, Hd = w * S, (h + pad) * S
-    out = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0))
-    sh = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle((8 * S, (depth + 5) * S, Wd - 8 * S, (h + 5) * S), radius=r * S, fill=(0, 0, 0, 190))
-    out = Image.alpha_composite(out, sh.filter(ImageFilter.GaussianBlur(5 * S)))
-    d = ImageDraw.Draw(out)
-    yface = (depth - 2) if pressed else 0
-    d.rounded_rectangle((0, 4 * S, Wd - 1, h * S), radius=r * S, fill=shade(bottom, 0.5) + (255,))
-    fh = h - depth
-    face = _grad(Wd, fh * S, top, bottom)
-    gl_h = fh * S // 2
-    gloss = Image.new("RGBA", (Wd, gl_h), (255, 255, 255, 0))
-    gd = ImageDraw.Draw(gloss)
-    for gy in range(gl_h):
-        gd.line((0, gy, Wd, gy), fill=(255, 255, 255, int(46 * (1 - gy / gl_h))))
-    face.alpha_composite(gloss, (0, 0))
-    m = Image.new("L", (Wd, fh * S), 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, Wd - 1, fh * S - 1), radius=r * S, fill=255)
-    out.paste(face, (0, yface * S), m)
-    d = ImageDraw.Draw(out)
-    d.rounded_rectangle((0, yface * S, Wd - 1, (yface + fh) * S - 1), radius=r * S, outline=shade(top, 0.62) + (255,), width=S)
-    d.line((r * S, (yface + 2) * S, Wd - r * S, (yface + 2) * S), fill=(255, 255, 255, 95), width=S)
-    return out.resize((w, h + pad), Image.LANCZOS), depth
+    S = 3
+    col = shade(top, 0.88 if pressed else 1.0)
+    out = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    ImageDraw.Draw(out).rounded_rectangle((0, 0, w * S - 1, h * S - 1), radius=min(r, 12) * S, fill=col + (255,),
+                                          outline=shade(top, 0.7) + (255,), width=S)
+    return out.resize((w, h), Image.LANCZOS), 0
 
 
 _IMG = {}
@@ -650,7 +604,7 @@ class CButton:
         self.state = st
         ph, depth = btn_ph(self.w, self.h, self.style, st, self.r)
         self.cv.itemconfig(self.img, image=ph)
-        dy = (depth - 2) if st == "p" else 0
+        dy = 1 if st == "p" else 0
         self.cv.coords(self.txt, self.x + self.w / 2, self.y + (self.h - depth) / 2 + dy)
         self.cv.config(cursor="hand2" if st in ("h", "p") else "")
 
@@ -994,7 +948,7 @@ class App(tk.Tk):
         self.rp = RP if sw >= W + SB + RP + 10 else 0
         self.geometry(f"{W + SB + self.rp}x{H}+{max(0, (sw - W - SB - self.rp) // 2)}+{max(0, (sh - H - 40) // 2)}")
         self.resizable(False, False)
-        self.configure(bg="#07080b")
+        self.configure(bg=BG)
         self.cfg = load_cfg()
         self.user = self.cfg.get("name") or ""
         self.heads = {}
@@ -1080,7 +1034,7 @@ class App(tk.Tk):
 
     # ----------------------------------------------------------------- yardımcılar
     def new_page(self, name):
-        cv = tk.Canvas(self, width=W, height=H, highlightthickness=0, bd=0, bg="#07080b")
+        cv = tk.Canvas(self, width=W, height=H, highlightthickness=0, bd=0, bg=BG)
         cv.create_image(0, 0, anchor="nw", image=self.bg_img)
         self.pages[name] = cv
         return cv
@@ -1344,83 +1298,78 @@ class App(tk.Tk):
     def _build_login(self):
         cv = self.new_page("login")
         self.cv_login = cv
-        self.embers_for(cv)
-        self.panel(cv, 330, 66, 440, 548)
         self.login_logo = None
+        try:
+            self.login_hero = ImageTk.PhotoImage(make_slide(self.hero_pil, 560, 548))
+            cv.create_image(40 - PAD, 66 - PAD, anchor="nw", image=self.login_hero)
+        except Exception:
+            pass
+        cv.create_text(72, 540, anchor="w", text="KÜNEFECRAFT", fill="#ffffff", font=(FONT, 26, "bold"))
+        cv.create_text(72, 574, anchor="w", text="Giriş yap, arkadaşlarınla oyuna katıl.", fill="#dfe4ec", font=(FONT, 12))
+        self.panel(cv, 620, 66, 440, 548)
+        X = 840
         if self.logo_pil is not None:
-            self.logo_big = ImageTk.PhotoImage(self.logo_pil.resize((130, 130), Image.LANCZOS))
-            self.login_logo = cv.create_image(550, 150, image=self.logo_big)
-        cv.create_text(550, 256, text="Künefe Launcher'a Hoş Geldin!", fill=FG, font=(FONT, 17, "bold"))
-        cv.create_text(550, 286, text="Oyuncu adını yaz ve oyuna katıl:", fill=MUTED, font=(FONT, 11))
-        cv.create_text(372, 314, anchor="w", text="Oyuncu Adı", fill=MUTED, font=(FONT, 9))
-        self.e_user = tk.Entry(cv, bg="#232b3a", fg=FG, insertbackground=FG, relief="flat", font=(FONT, 14),
-                               highlightthickness=2, highlightbackground=BORDER, highlightcolor=ACCENT, bd=0)
-        cv.create_window(550, 342, window=self.e_user, width=356, height=40)
+            self.logo_big = ImageTk.PhotoImage(self.logo_pil.resize((84, 84), Image.LANCZOS))
+            cv.create_image(X, 126, image=self.logo_big)
+        cv.create_text(X, 196, text="Giriş Yap", fill=FG, font=(FONT, 20, "bold"))
+        cv.create_text(X, 224, text="Oyuncu adını yaz ve oyuna katıl", fill=MUTED, font=(FONT, 10))
+        cv.create_text(662, 262, anchor="w", text="Oyuncu Adı", fill=MUTED, font=(FONT, 9))
+        self.e_user = tk.Entry(cv, bg="#12151c", fg=FG, insertbackground=FG, relief="flat", font=(FONT, 13),
+                               highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT, bd=0)
+        cv.create_window(X, 290, window=self.e_user, width=356, height=40)
         self.e_user.bind("<Return>", lambda e: self.do_login())
-        cv.create_text(372, 384, anchor="w", text="Oyun Şifresi (sitede kayıt olurken yazdığın)", fill=MUTED, font=(FONT, 9))
-        self.e_pass = tk.Entry(cv, bg="#232b3a", fg=FG, insertbackground=FG, relief="flat", font=(FONT, 14), show="•",
-                               highlightthickness=2, highlightbackground=BORDER, highlightcolor=ACCENT, bd=0)
-        cv.create_window(550, 412, window=self.e_pass, width=356, height=40)
+        cv.create_text(662, 330, anchor="w", text="Oyun Şifresi (sitede kayıt olurken yazdığın)", fill=MUTED, font=(FONT, 9))
+        self.e_pass = tk.Entry(cv, bg="#12151c", fg=FG, insertbackground=FG, relief="flat", font=(FONT, 13), show="•",
+                               highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT, bd=0)
+        cv.create_window(X, 358, window=self.e_pass, width=356, height=40)
         self.e_pass.bind("<Return>", lambda e: self.do_login())
         self.cap_ok = False
-        rrect(cv, 370, 436, 730, 468, 16, fill="#12151c", outline="#262c38")
-        self.cap_fill = cv.create_rectangle(374, 440, 400, 464, fill="#3a2f12", outline="")
-        self.cap_txt = cv.create_text(560, 452, text="Robot değilim: kaydırarak doğrula  ››", fill=MUTED, font=(FONT, 10))
-        self.cap_knob = rrect(cv, 372, 438, 400, 466, 14, fill=ACCENT, outline="", tags="capk")
         self.cap_x = 0
+        rrect(cv, 662, 392, 1018, 424, 14, fill="#12151c", outline="#262c38")
+        self.cap_fill = cv.create_rectangle(666, 396, 692, 420, fill="#3a2f12", outline="")
+        self.cap_txt = cv.create_text(860, 408, text="Robot değilim: kaydırarak doğrula  ››", fill=MUTED, font=(FONT, 10))
+        self.cap_knob = rrect(cv, 664, 394, 692, 422, 12, fill=ACCENT, outline="", tags="capk")
         cv.tag_bind("capk", "<B1-Motion>", self._cap_drag)
         cv.tag_bind("capk", "<ButtonRelease-1>", self._cap_release)
         cv.tag_bind("capk", "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind("capk", "<Leave>", lambda e: cv.config(cursor=""))
-        self.login_err = cv.create_text(550, 484, text="", fill=BAD, font=(FONT, 10), width=360)
-        self.btn_login = CButton(cv, 370, 498, 360, 54, "DEVAM ET", self.do_login, "primary", 15, 16)
-        reg = cv.create_text(550, 568, text="Hesabın yok mu? Sitede kayıt ol →", fill=ACCENT, font=(FONT, 11, "underline"))
+        self.login_err = cv.create_text(X, 442, text="", fill=BAD, font=(FONT, 10), width=360)
+        self.btn_login = CButton(cv, 662, 462, 356, 52, "DEVAM ET", self.do_login, "primary", 14, 12)
+        reg = cv.create_text(X, 540, text="Hesabın yok mu? Sitede kayıt ol →", fill=ACCENT, font=(FONT, 10, "underline"))
         cv.tag_bind(reg, "<Button-1>", lambda e: webbrowser.open("https://kunefecraft.com.tr/kayit"))
         cv.tag_bind(reg, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(reg, "<Leave>", lambda e: cv.config(cursor=""))
-        cv.create_text(550, 588, text="Şifre bu bilgisayarda saklanır; oyunda /login otomatik yapılır.", fill=MUTED, font=(FONT, 9))
-        for _i in cv.find_all()[1:]:
-            cv.move(_i, 290, 0)
-        self.cap_x = 0
-        self.cap_off = 290
-        try:
-            self.login_hero = ImageTk.PhotoImage(make_slide(self.hero_pil, 560, 548))
-            hid = cv.create_image(40 - PAD, 66 - PAD, anchor="nw", image=self.login_hero)
-            cv.tag_lower(hid, self.cap_fill)
-            cv.create_text(70, 540, anchor="w", text="KÜNEFECRAFT", fill="#ffffff", font=(FONT, 26, "bold"))
-            cv.create_text(70, 572, anchor="w", text="Giriş yap, arkadaşlarınla oyuna katıl.", fill="#dfe4ec", font=(FONT, 12))
-        except Exception:
-            pass
-        self.btn_login_back = CButton(cv, 30, 24, 120, 42, "← Geri", lambda: self.show("home"), "dark", 11, 12)
+        cv.create_text(X, 572, text="Şifre bu bilgisayarda saklanır; oyunda /login otomatik yapılır.", fill="#5b6475", font=(FONT, 8))
+        self.btn_login_back = CButton(cv, 30, 16, 110, 38, "← Geri", lambda: self.show("home"), "dark", 10, 12)
 
     def _cap_drag(self, e):
         if self.cap_ok:
             return
         cv = self.cv_login
-        x = max(0, min(e.x - 386 - 290, 330))
+        x = max(0, min(e.x - 678, 326))
         dx = x - self.cap_x
         self.cap_x = x
         cv.move("capk", dx, 0)
-        cv.coords(self.cap_fill, 374, 440, 400 + x, 464)
+        cv.coords(self.cap_fill, 666, 396, 692 + x, 420)
 
     def _cap_release(self, e):
         cv = self.cv_login
         if self.cap_ok:
             return
-        if self.cap_x >= 300:
+        if self.cap_x >= 290:
             self.cap_ok = True
             cv.itemconfig(self.cap_txt, text="✔ Doğrulandı", fill=OK)
         else:
             cv.move("capk", -self.cap_x, 0)
             self.cap_x = 0
-            cv.coords(self.cap_fill, 374, 440, 400, 464)
+            cv.coords(self.cap_fill, 666, 396, 692, 420)
 
     def _cap_reset(self):
         try:
             cv = self.cv_login
             cv.move("capk", -self.cap_x, 0)
             self.cap_x = 0
-            cv.coords(self.cap_fill, 374, 440, 400, 464)
+            cv.coords(self.cap_fill, 666, 396, 692, 420)
             self.cap_ok = False
             cv.itemconfig(self.cap_txt, text="Robot değilim: kaydırarak doğrula  ››", fill=MUTED)
         except Exception:
@@ -1483,64 +1432,67 @@ class App(tk.Tk):
     def _build_home(self):
         cv = self.new_page("home")
         self.cv = cv
-        self.embers_for(cv)
-        self.play_glow = cv.create_image(550, 556)
+        self.play_glow = cv.create_image(0, 0, state="hidden")
         self.logo_h_id = None
-        if self.logo_pil is not None:
-            self.logo_h = ImageTk.PhotoImage(self.logo_pil.resize((76, 76), Image.LANCZOS))
-            self.logo_h_id = cv.create_image(60, 30, anchor="nw", image=self.logo_h)
-        cv.create_text(150, 56, anchor="w", text="KÜNEFECRAFT", fill=FG, font=(FONT, 22, "bold"))
-        cv.create_text(330, 60, anchor="w", text="v" + APP_VERSION, fill=ACCENT_H, font=(FONT, 11, "bold"))
-        self.online_id = cv.create_text(150, 88, anchor="w", text="● Kontrol ediliyor...", fill=MUTED, font=(FONT, 11))
-        # hesap butonu
-        self.btn_acc = CButton(cv, 850, 34, 210, 66, "", self.toggle_acc, "dark", 12, 16)
-        self.acc_head_id = cv.create_image(864, 44, anchor="nw")
-        self.acc_name_id = cv.create_text(916, 62, anchor="w", text="", fill=FG, font=(FONT, 13, "bold"))
+        self.hello_id = cv.create_text(40, 38, anchor="w", text="Ana sayfa", fill=FG, font=(FONT, 22, "bold"))
+        self.online_id = cv.create_text(40, 68, anchor="w", text="● Kontrol ediliyor...", fill=MUTED, font=(FONT, 10))
+        # hesap
+        self.btn_acc = CButton(cv, 850, 20, 210, 56, "", self.toggle_acc, "dark", 12, 12)
+        self.acc_head_id = cv.create_image(862, 27, anchor="nw")
+        self.acc_name_id = cv.create_text(914, 40, anchor="w", text="", fill=FG, font=(FONT, 12, "bold"))
         self.btn_acc.attach(self.acc_head_id)
         self.btn_acc.attach(self.acc_name_id)
-        self.kp_id = cv.create_text(916, 82, anchor="w", text="", fill=ACCENT_H, font=(FONT, 10, "bold"))
+        self.kp_id = cv.create_text(914, 60, anchor="w", text="", fill=ACCENT_H, font=(FONT, 9, "bold"))
         self.btn_acc.attach(self.kp_id)
-        # duyuru slaytı
-        self.slide_ph = ImageTk.PhotoImage(make_slide(self.hero_pil, 780, 310))
-        cv.create_image(160 - PAD, 118 - PAD, anchor="nw", image=self.slide_ph)
-        cv.create_rectangle(200, 146, 292, 172, fill=ACCENT, outline="")
-        cv.create_text(246, 159, text="DUYURU", fill="#2a1604", font=(FONT, 10, "bold"))
-        self.sl_title = cv.create_text(200, 232, anchor="w", text="", fill="#ffffff", font=(FONT, 28, "bold"), width=700)
-        self.sl_text = cv.create_text(200, 262, anchor="nw", text="", fill="#dfe4ec", font=(FONT, 13), width=680)
-        self.btn_prev = CButton(cv, 62, 243, 60, 60, "❮", lambda: self.slide_move(-1), "dark", 16, 30)
-        self.btn_next = CButton(cv, 978, 243, 60, 60, "❯", lambda: self.slide_move(1), "dark", 16, 30)
-        # yeni oyuncu / Discord duyurusu (tıklanınca profil sayfası)
-        rrect(cv, 200, 372, 860, 414, 14, fill="#2a1d0c", outline=ACCENT)
-        cv.create_text(530, 385, text="🎁 Yeni oyuncuya 7 günlük VIP hediye!  (sunucuya girince otomatik)", fill=ACCENT_H, font=(FONT, 11, "bold"))
-        dc = cv.create_text(530, 403, text="Discord'unu siteden eşle: 10000 oyun parası + 3 Prime Key  →  kunefecraft.com.tr/profil", fill="#ffe2b0", font=(FONT, 10, "underline"))
-        cv.tag_bind(dc, "<Button-1>", lambda e: webbrowser.open("https://kunefecraft.com.tr/profil"))
-        cv.tag_bind(dc, "<Enter>", lambda e: cv.config(cursor="hand2"))
-        cv.tag_bind(dc, "<Leave>", lambda e: cv.config(cursor=""))
-        # haber / bilgi kartları
-        cards = [("🏠  KünefeCraft Sunucusu", f"Minecraft {VERSION}  •  Fabric  •  Voice Chat", lambda: self.on_play()),
-                 ("🍮  Künefe Menü", "Kozmetik, emote, VIP ve hızlı ayarlar", lambda: self.show("skin")),
-                 ("🛒  Mağaza", "VIP ve kozmetikler kunefecraft.com.tr", lambda: webbrowser.open(SITE_URL))]
-        cx = 72
-        for ti, su, cmd in cards:
-            rrect(cv, cx, 432, cx + 300, 494, 14, fill="#12151c", outline="#262c38", tags=("nc%d" % cx,))
-            cv.create_rectangle(cx, 446, cx + 3, 480, fill=ACCENT, outline="", tags=("nc%d" % cx,))
-            cv.create_text(cx + 18, 454, anchor="w", text=ti, fill=FG, font=(FONT, 11, "bold"), tags=("nc%d" % cx,))
-            cv.create_text(cx + 18, 477, anchor="w", text=su, fill=MUTED, font=(FONT, 9), tags=("nc%d" % cx,))
-            cv.tag_bind("nc%d" % cx, "<Button-1>", lambda e, c=cmd: c())
-            cv.tag_bind("nc%d" % cx, "<Enter>", lambda e: cv.config(cursor="hand2"))
-            cv.tag_bind("nc%d" % cx, "<Leave>", lambda e: cv.config(cursor=""))
-            cx += 314
-        # alt butonlar
-        CButton(cv, 72, 528, 150, 56, "👤 Skin", lambda: self.show("skin"), "dark", 12, 14)
-        CButton(cv, 236, 528, 150, 56, "⚙ Ayarlar", lambda: self.show("settings"), "dark", 12, 14)
-        self.btn_play = CButton(cv, 400, 512, 300, 88, "OYNA!", self.on_play, "primary", 26, 18)
-        _WARM.append((300, 88, "off", "n", 18))
-        CButton(cv, 714, 528, 150, 56, "🧩 Mod Yöneticisi", lambda: self.show("mods"), "dark", 12, 14)
-        CButton(cv, 878, 528, 150, 56, "💬 Arkadaşlar", self.open_social, "dark", 12, 14)
-        # durum + ilerleme
-        self.status_id = cv.create_text(550, 636, text="", fill=MUTED, font=(FONT, 11), width=760)
-        self.prog_bg = cv.create_rectangle(300, 658, 800, 664, fill="#262e3b", outline="", state="hidden")
-        self.prog_fg = cv.create_rectangle(300, 658, 300, 664, fill=ACCENT, outline="", state="hidden")
+        # haber slaytı
+        self.slide_ph = ImageTk.PhotoImage(make_slide(self.hero_pil, 770, 250))
+        cv.create_image(40 - PAD, 100 - PAD, anchor="nw", image=self.slide_ph)
+        cv.create_rectangle(72, 124, 148, 146, fill=ACCENT, outline="")
+        cv.create_text(110, 135, text="DUYURU", fill="#1b1712", font=(FONT, 9, "bold"))
+        self.sl_title = cv.create_text(72, 232, anchor="w", text="", fill="#ffffff", font=(FONT, 24, "bold"), width=600)
+        self.sl_text = cv.create_text(72, 256, anchor="nw", text="", fill="#dfe4ec", font=(FONT, 11), width=560)
+        self.btn_prev = CButton(cv, 716, 292, 40, 40, "❮", lambda: self.slide_move(-1), "dark", 11, 12)
+        self.btn_next = CButton(cv, 762, 292, 40, 40, "❯", lambda: self.slide_move(1), "dark", 11, 12)
+        # sağ sütun kartları
+        self.panel(cv, 830, 100, 230, 112)
+        cv.create_text(850, 122, anchor="w", text="SUNUCU", fill=MUTED, font=(FONT, 9, "bold"))
+        cv.coords(self.online_id, 850, 162)
+        cv.itemconfig(self.online_id, width=196, font=(FONT, 11, "bold"))
+        cv.tag_raise(self.online_id)
+        self.panel(cv, 830, 228, 230, 122)
+        cv.create_text(850, 250, anchor="w", text="🎁  YENİ OYUNCU", fill=ACCENT_H, font=(FONT, 9, "bold"))
+        cv.create_text(850, 282, anchor="nw", text="Sunucuya ilk girişte\n7 günlük VIP hediye!", fill=FG, font=(FONT, 11, "bold"))
+        cv.create_text(850, 330, anchor="w", text="Otomatik verilir", fill=MUTED, font=(FONT, 9))
+        # haber kartları
+        cards = [("🏠  KünefeCraft Sunucusu", f"Minecraft {VERSION}  •  Fabric", lambda: self.on_play()),
+                 ("🍮  Künefe Menü", "Kozmetik, emote, VIP", lambda: self.show("skin")),
+                 ("🛒  Mağaza", "VIP ve kozmetikler • siteden", lambda: webbrowser.open(SITE_URL))]
+        cx = 40
+        for i, (ti, su, cmd) in enumerate(cards):
+            tg = "nc%d" % i
+            self.panel(cv, cx, 370, 250, 84)
+            cv.create_rectangle(cx, 388, cx + 3, 436, fill=ACCENT, outline="", tags=(tg,))
+            cv.create_text(cx + 20, 400, anchor="w", text=ti, fill=FG, font=(FONT, 11, "bold"), tags=(tg,))
+            cv.create_text(cx + 20, 428, anchor="w", text=su, fill=MUTED, font=(FONT, 9), tags=(tg,))
+            hit = cv.create_rectangle(cx, 370, cx + 250, 454, fill="", outline="", tags=(tg,))
+            cv.tag_bind(tg, "<Button-1>", lambda e, c=cmd: c())
+            cv.tag_bind(tg, "<Enter>", lambda e: cv.config(cursor="hand2"))
+            cv.tag_bind(tg, "<Leave>", lambda e: cv.config(cursor=""))
+            cx += 265
+        # Discord duyurusu
+        self.panel(cv, 40, 470, 1020, 52)
+        cv.create_text(62, 496, anchor="w", text="Discord'unu siteden eşle:  10000 oyun parası + 3 Prime Key  →  kunefecraft.com.tr/profil",
+                       fill=ACCENT_H, font=(FONT, 11, "bold"), tags=("dcl",))
+        cv.tag_bind("dcl", "<Button-1>", lambda e: webbrowser.open("https://kunefecraft.com.tr/profil"))
+        cv.tag_bind("dcl", "<Enter>", lambda e: cv.config(cursor="hand2"))
+        cv.tag_bind("dcl", "<Leave>", lambda e: cv.config(cursor=""))
+        # alt oyna çubuğu
+        self.panel(cv, 40, 548, 1020, 112)
+        self.btn_play = CButton(cv, 60, 566, 260, 76, "OYNA", self.on_play, "primary", 22, 12)
+        _WARM.append((260, 76, "off", "n", 12))
+        self.status_id = cv.create_text(350, 592, anchor="w", text="", fill=MUTED, font=(FONT, 11), width=680)
+        self.prog_bg = cv.create_rectangle(350, 624, 1030, 630, fill="#262c38", outline="", state="hidden")
+        self.prog_fg = cv.create_rectangle(350, 624, 350, 630, fill=ACCENT, outline="", state="hidden")
         cv.bind("<Button-1>", self._home_click, add="+")
         self._draw_slide()
 
@@ -1555,6 +1507,7 @@ class App(tk.Tk):
 
     def _refresh_header(self):
         self.cv.itemconfig(self.acc_name_id, text=self.user or "Giriş yap")
+        self.cv.itemconfig(self.hello_id, text=("Hoş geldin, " + self.user) if self.user else "Ana sayfa")
         ph = self.head_ph(self.user or "_", 42)
         self.cv.itemconfig(self.acc_head_id, image=ph)
         self.fetch_head(self.user)
@@ -1601,7 +1554,7 @@ class App(tk.Tk):
         accs = self.accounts()
         rows = max(1, len(accs))
         ph_h = 70 + rows * 58 + 70
-        x0, y0, w = 770, 112, 290
+        x0, y0, w = 770, 86, 290
         ph = ImageTk.PhotoImage(make_panel(w, ph_h, 16, (24, 30, 41)))
         self.keep.append(ph)
         self.acc_panel_img = ph
@@ -1645,35 +1598,14 @@ class App(tk.Tk):
         cv.itemconfig(self.sl_title, text=s.get("title", ""))
         cv.itemconfig(self.sl_text, text=s.get("text", ""))
         cv.delete("dot")
-        n = len(self.slides)
-        x = 550 - ((n - 1) * 26 + 12) / 2
-        for i in range(n):
+        x = 72
+        for i in range(len(self.slides)):
             if i == self.slide_i:
-                cv.create_oval(x - 11, 403, x + 11, 413, fill=ACCENT, outline="", tags="dot")
+                cv.create_rectangle(x, 318, x + 22, 322, fill=ACCENT, outline="", tags="dot")
+                x += 28
             else:
-                cv.create_oval(x - 4, 404, x + 4, 412, fill="#6b7385", outline="", tags="dot")
-            x += 26
-        self.anim_id += 1
-        if animate and self.fx_on:
-            self._slide_anim(self.anim_id, 0)
-        else:
-            cv.coords(self.sl_title, 200, 232)
-            cv.coords(self.sl_text, 200, 262)
-            cv.itemconfig(self.sl_title, fill="#ffffff")
-            cv.itemconfig(self.sl_text, fill="#dfe4ec")
-
-    def _slide_anim(self, aid, i, n=9):
-        if aid != self.anim_id or self.page != "home":
-            return
-        t = min(1.0, i / n)
-        e = 1 - (1 - t) ** 3
-        x = 200 + 46 * (1 - e)
-        self.cv.coords(self.sl_title, x, 232)
-        self.cv.coords(self.sl_text, x + 8, 262)
-        self.cv.itemconfig(self.sl_title, fill=mix((40, 44, 56), (255, 255, 255), e))
-        self.cv.itemconfig(self.sl_text, fill=mix((40, 44, 56), (223, 228, 236), e))
-        if i < n:
-            self.after(26, lambda: self._slide_anim(aid, i + 1, n))
+                cv.create_rectangle(x, 318, x + 10, 322, fill="#6b7385", outline="", tags="dot")
+                x += 16
 
     def slide_move(self, d):
         self.slide_i = (self.slide_i + d) % max(1, len(self.slides))
@@ -1696,6 +1628,8 @@ class App(tk.Tk):
 
     # --- animasyon motoru (hafif: önceden çizilmiş görseller + birkaç küçük öğe)
     def embers_for(self, cv):
+        self.embers[cv] = []
+        return
         import random
         items = []
         for _ in range(16):
@@ -1706,6 +1640,8 @@ class App(tk.Tk):
         self.embers[cv] = items
 
     def _make_glows(self):
+        self.glow_imgs = []
+        return
         try:
             self.glow_imgs = [ImageTk.PhotoImage(make_glow(460, 230, 0.16 + 0.07 * i)) for i in range(6)]
             self.cv.itemconfig(self.play_glow, image=self.glow_imgs[0])
@@ -2726,23 +2662,26 @@ class App(tk.Tk):
         self._spin_on = True
         self._spin_a = 0
         cv.delete("spin")
-        cv.create_rectangle(0, 0, W, H, fill="#05070b", stipple="gray50", outline="", tags="spin")
-        cv.create_oval(450, 190, 650, 390, outline="#2a3345", width=10, tags="spin")
-        self._spin_arc = cv.create_arc(450, 190, 650, 390, start=90, extent=110, style="arc", outline=ACCENT, width=10, tags="spin")
-        self._spin_arc2 = cv.create_arc(482, 222, 618, 358, start=0, extent=70, style="arc", outline=ACCENT_H, width=5, tags="spin")
-        cv.create_text(550, 290, text="🍮", font=(FONT, 46), tags="spin")
-        cv.create_text(550, 430, text="KÜNEFECRAFT", fill=FG, font=(FONT, 20, "bold"), tags="spin")
-        self._spin_msg = cv.create_text(550, 464, text=text, fill=MUTED, font=(FONT, 12), width=700, tags="spin")
+        cv.create_rectangle(0, 0, W, H, fill=BG, outline="", tags="spin")
+        if self.logo_pil is not None:
+            if not hasattr(self, "_spin_logo"):
+                self._spin_logo = ImageTk.PhotoImage(self.logo_pil.resize((110, 110), Image.LANCZOS))
+            cv.create_image(550, 250, image=self._spin_logo, tags="spin")
+        cv.create_text(550, 340, text="KÜNEFECRAFT", fill=FG, font=(FONT, 22, "bold"), tags="spin")
+        self._spin_msg = cv.create_text(550, 376, text=text, fill=MUTED, font=(FONT, 11), width=700, tags="spin")
+        cv.create_rectangle(400, 410, 700, 414, fill="#262c38", outline="", tags="spin")
+        self._spin_arc = cv.create_rectangle(400, 410, 460, 414, fill=ACCENT, outline="", tags="spin")
+        self._spin_arc2 = None
         cv.tag_raise("spin")
         self._spin_tick()
 
     def _spin_tick(self):
         if not getattr(self, "_spin_on", False):
             return
-        self._spin_a = (self._spin_a + 11) % 360
+        self._spin_a = (self._spin_a + 9) % 340
         try:
-            self.cv.itemconfig(self._spin_arc, start=90 - self._spin_a)
-            self.cv.itemconfig(self._spin_arc2, start=(self._spin_a * 1.7) % 360)
+            x = 400 + self._spin_a
+            self.cv.coords(self._spin_arc, x, 410, min(700, x + 60), 414)
         except Exception:
             return
         self.after(28, self._spin_tick)
@@ -2759,7 +2698,7 @@ class App(tk.Tk):
             self.cv.itemconfig(self.prog_bg, state="normal")
             self.cv.itemconfig(self.prog_fg, state="normal")
             frac = max(0.0, min(1.0, v / max(m, 1)))
-            self.cv.coords(self.prog_fg, 300, 658, 300 + 500 * frac, 664)
+            self.cv.coords(self.prog_fg, 350, 624, 350 + 680 * frac, 630)
         self.after(0, _u)
 
     def callback(self):
@@ -3560,7 +3499,7 @@ class App(tk.Tk):
                 self.is_installed = self.quick_installed()
                 self.btn_play.set_enabled(True)
                 self._spin_hide()
-                self.btn_play.set_text("OYNA!")
+                self.btn_play.set_text("OYNA")
                 self.cv.itemconfig(self.prog_bg, state="hidden")
                 self.cv.itemconfig(self.prog_fg, state="hidden")
                 if not str(self.cv.itemcget(self.status_id, "text")).startswith("Hata"):
